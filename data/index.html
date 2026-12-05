@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartBridge ESP32</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { margin: 0; display: flex; background: #f4f6f9; color: #333; min-height: 100vh; }
+  
+  /* Lewy pasek menu */
+  .sidebar { width: 250px; background: #2c3e50; color: #ecf0f1; display: flex; flex-direction: column; flex-shrink: 0; }
+  .sidebar-header { padding: 20px; font-size: 20px; font-weight: bold; background: #1a252f; text-align: center; border-bottom: 1px solid #34495e; }
+  .menu-item, .submenu-item { padding: 13px 20px; cursor: pointer; text-decoration: none; color: #bdc3c7; display: block; border-bottom: 1px solid #34495e; transition: 0.2s; font-size: 14px; }
+  .menu-item:hover, .submenu-item:hover, .active { background: #34495e; color: #fff; border-left: 4px solid #3498db; }
+  .submenu { display: none; background: #233140; }
+  .submenu.open { display: block; }
+  .submenu-item { padding-left: 35px; font-size: 13px; }
+
+  /* Prawa część robocza */
+  .content { flex: 1; padding: 25px; overflow-x: auto; }
+  .page { display: none; background: #fff; padding: 25px; border-radius: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
+  .page.active-page { display: block; }
+  h2 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; }
+  h3 { color: #34495e; margin-top: 25px; }
+
+  /* Tabele i formularze */
+  table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
+  th, td { border: 1px solid #dfe6e9; padding: 10px; text-align: center; }
+  th { background: #f8f9fa; color: #2d3436; font-weight: 600; }
+  .form-group { margin-bottom: 15px; max-width: 450px; }
+  label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px; }
+  input[type="text"], input[type="password"], input[type="number"], select { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 4px; }
+  button { background: #3498db; color: #fff; border: none; padding: 10px 18px; border-radius: 4px; cursor: pointer; font-weight: 600; margin-top: 5px; }
+  button:hover { background: #2980b9; }
+  button.danger { background: #e74c3c; }
+  button.danger:hover { background: #c0392b; }
+  .info-box { background: #eef7fc; border-left: 4px solid #3498db; padding: 12px; margin: 15px 0; font-size: 13px; line-height: 1.5; }
+  pre { background: #2d3436; color: #dfe6e9; padding: 15px; border-radius: 4px; overflow-x: auto; font-size: 12px; }
+</style>
+</head>
+<body>
+
+  <!-- LEWE MENU -->
+  <div class="sidebar">
+    <div class="sidebar-header">SmartBridge ESP32</div>
+    <div class="menu-item active" onclick="showPage('home', this)">Strona główna</div>
+    <a class="menu-item" href="/api/status" target="_blank">INFO ↗</a>
+    <a class="menu-item" href="/api/all" target="_blank">Dane API ↗</a>
+    
+    <div class="menu-item" onclick="toggleSubmenu()">Pełna konfiguracja ▾</div>
+    <div class="submenu open" id="configSubmenu">
+      <div class="submenu-item" onclick="showPage('admin', this)">Administracja</div>
+      <div class="submenu-item" onclick="showPage('lan', this)">Ustawienia sieci LAN</div>
+      <div class="submenu-item" onclick="showPage('sensors', this)">Konfiguracja czujników</div>
+      <div class="submenu-item" onclick="showPage('bridge', this)">Ustawienia Bridge Modbus</div>
+      <div class="submenu-item" onclick="showPage('sdcard', this)">Karta SD</div>
+      <div class="submenu-item" onclick="showPage('status', this)">Status</div>
+      <div class="submenu-item" onclick="showPage('watchdog', this)">Watchdog</div>
+    </div>
+    <a class="menu-item" href="/logout">Wyloguj</a>
+  </div>
+
+  <!-- TREŚĆ PODSTRON PO PRAWEJ -->
+  <div class="content">
+
+    <!-- 1. STRONA GŁÓWNA -->
+    <div id="page-home" class="page active-page">
+      <h2>Lista Falowników i Urządzeń</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>ID</th><th>Nazwa</th><th>Typ</th><th>Ostatni odczyt</th><th>Status</th><th>Błędy</th>
+            <th>P DC [W]</th><th>P AC [W]</th><th>V DC</th><th>I DC</th>
+          </tr>
+        </thead>
+        <tbody id="invertersTable">
+          <tr><td colspan="11">Ładowanie danych z ESP32...</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Podsumowanie instalacji</h3>
+      <table>
+        <tr>
+          <th>Suma mocy DC (ID1 + ID2)</th>
+          <th>Suma mocy czynnej AC</th>
+          <th>Licznik sieciowy (-eksport / +import)</th>
+        </tr>
+        <tr>
+          <td><b id="sumDc">0 W</b></td>
+          <td><b id="sumAc">0 W</b></td>
+          <td><b id="meterAc">0 W</b></td>
+        </tr>
+      </table>
+
+      <h3>Lista zarejestrowanych czujników DS18B20</h3>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Adres czujnika</th><th>Nazwa czujnika</th><th>Korekta</th><th>Temperatura</th><th>Czas odczytu</th><th>Status</th><th>Błędy</th></tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="8">Moduł czujników nieaktywny (oczekuje na podłączenie sprzętu)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2. ADMINISTRACJA -->
+    <div id="page-admin" class="page">
+      <h2>Administracja</h2>
+      <h3>Zmiana nazwy użytkownika i hasła</h3>
+      <div class="form-group">
+        <label>Stare hasło:</label><input type="password" id="oldPass">
+        <label>Nowy użytkownik:</label><input type="text" id="newUser" value="admin">
+        <label>Nowe hasło:</label><input type="password" id="newPass">
+        <button onclick="saveAuth()">Zapisz dane logowania</button>
+      </div>
+
+      <h3>Archiwizacja i odtwarzanie konfiguracji</h3>
+      <button onclick="window.location.href='/api/backup'">Archiwizuj konfigurację (Pobierz JSON)</button>
+
+      <h3>Aktualizacja oprogramowania (OTA Update)</h3>
+      <div class="info-box">Wybierz skompilowany plik <b>firmware.bin</b>, aby zaktualizować ESP32 przez przeglądarkę.</div>
+      <form method="POST" action="/update" enctype="multipart/form-data">
+        <input type="file" name="update" accept=".bin" required>
+        <button type="submit">Wgraj i zaktualizuj</button>
+      </form>
+
+      <h3>Archiwizacja i odtwarzanie konfiguracji</h3>
+      <button onclick="window.location.href='/api/backup'">Archiwizuj konfigurację (Pobierz JSON)</button>
+      <br><br>
+      <form method="POST" action="/api/restore" enctype="multipart/form-data">
+        <label>Odtwórz konfigurację z pliku kopii zapasowej (.json):</label>
+        <input type="file" name="configfile" accept=".json" required>
+        <button type="submit">Wgraj i przywróć konfigurację</button>
+      </form>
+
+
+      <h3>Restart i ustawienia fabryczne</h3>
+      <div class="info-box">Przycisk fizyczny RESET: >3s przywraca tryb AP (smartbridge), >10s przywraca ustawienia fabryczne.</div>
+      <button onclick="postAction('/api/restart', 'Czy na pewno zrestartować ESP32?')">Restart urządzenia</button>
+      <button class="danger" onclick="postAction('/api/factory_reset', 'UWAGA! Utracisz wszystkie ustawienia. Kontynuować?')">Przywróć ustawienia fabryczne</button>
+    </div>
+
+    <!-- 3. USTAWIENIA SIECI LAN -->
+    <div id="page-lan" class="page">
+      <h2>Ustawienia sieci LAN / WiFi</h2>
+      <button onclick="scanWifi()">Szukaj sieci WiFi</button>
+      <table>
+        <thead><tr><th>SSID</th><th>Kanał</th><th>RSSI</th><th>Autoryzacja</th><th>Akcja</th></tr></thead>
+        <tbody id="wifiList"><tr><td colspan="5">Kliknij "Szukaj sieci WiFi"</td></tr></tbody>
+      </table>
+
+      <h3>Parametry sieci</h3>
+      <div class="form-group">
+        <label>Tryb pracy:</label>
+        <select id="netApMode"><option value="false">Stacja robocza (Station)</option><option value="true">Punkt dostępowy (AP)</option></select>
+        <label>Nazwa mDNS (np. smartbridge -> smartbridge.local):</label><input type="text" id="netMdns" value="smartbridge">
+        <label>Port WWW:</label><input type="number" id="netPort" value="80">
+        <label>SSID:</label><input type="text" id="netSsid" value="VUKO-2">
+        <label>Hasło WiFi (zostaw puste, aby nie zmieniać):</label><input type="password" id="netPass">
+        <label>Adresacja:</label>
+        <select id="netDhcp"><option value="false">Adres statyczny</option><option value="true">Automatyczny DHCP</option></select>
+        <label>Adres IP:</label><input type="text" id="netIp" value="192.168.1.50">
+        <label>Maska sieci:</label><input type="text" id="netSn" value="255.255.255.0">
+        <label>Domyślna brama:</label><input type="text" id="netGw" value="192.168.1.1">
+        <label>Serwer DNS 1:</label><input type="text" id="netDns1" value="192.168.1.1">
+        <button onclick="saveNetwork()">ZAPISZ USTAWIENIA SIECI</button>
+      </div>
+    </div>
+
+    <!-- 4. KONFIGURACJA CZUJNIKÓW -->
+    <div id="page-sensors" class="page">
+      <h2>Konfiguracja czujników</h2>
+      <div class="info-box">Obsługa czujników DS18B20 (GPIO 16) oraz I2C Si7021/HTU21D (GPIO 21/22) zostanie aktywowana po podłączeniu modułów sprzętowych.</div>
+    </div>
+
+    <!-- 5. USTAWIENIA BRIDGE MODBUS -->
+    <div id="page-bridge" class="page">
+      <h2>Ustawienia Bridge Modbus</h2>
+
+      <h3>1. Połączenie z SDongle Huawei (Master)</h3>
+      <div class="form-group">
+        <label>IP SDongle w sieci LAN:</label><input type="text" id="sdIp" value="192.168.1.130">
+        <label>Port Modbus TCP:</label><input type="number" id="sdPort" value="502">
+        <label>Adres ID SDongle:</label><input type="number" id="sdId" value="100">
+        <label>Status połączenia:</label>
+        <select id="sdActive"><option value="true">Aktywny (ON)</option><option value="false">Nieaktywny (OFF)</option></select>
+      </div>
+
+      <h3>2. Serwer Modbus TCP na ESP32 (Slave)</h3>
+      <div class="form-group">
+        <label>Port w sieci LAN:</label><input type="number" id="slPort" value="502">
+        <label>Max ilość klientów (1-5):</label><input type="number" id="slClients" min="1" max="5" value="5">
+        <label>Status serwera:</label>
+        <select id="slActive"><option value="true">Aktywny (ON)</option><option value="false">Nieaktywny (OFF)</option></select>
+      </div>
+
+      <h3>3. Monitorowane urządzenia Modbus-TCP (max. 7 urządzeń)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Status połączenia</th>
+            <th>Typ urządzenia</th>
+            <th>Adres ID (1-255)</th>
+            <th>Nazwa własna</th>
+            <th>Ilość optym. (1-50)</th>
+            <th>Aktywny</th>
+          </tr>
+        </thead>
+        <tbody id="devicesConfigTable">
+          <tr><td colspan="7">Ładowanie listy urządzeń...</td></tr>
+        </tbody>
+      </table>
+
+      <br>
+      <button onclick="saveBridgeFull()">ZAPISZ WSZYSTKIE ZMIANY BRIDGE MODBUS</button>
+    </div>
+
+        <!-- 6. KARTA SD -->
+    <div id="page-sdcard" class="page">
+      <h2>Karta SD</h2>
+      <div class="info-box">Rejestracja danych co 3 minuty w katalogach miesięcznych (FAT32). Moduł czytnika SD nie jest obecnie zainstalowany.</div>
+    </div>
+
+    <!-- 7. STATUS -->
+    <div id="page-status" class="page">
+      <h2>Status Systemu (System State)</h2>
+      <pre id="statusJson">Pobieranie statusu...</pre>
+    </div>
+
+    <!-- 8. WATCHDOG -->
+    <div id="page-watchdog" class="page">
+      <h2>Watchdog i Historia Restartów (30 dni)</h2>
+
+      <div class="form-group">
+        <label>Status Watchdoga komunikacji SDongle:</label>
+        <select id="wdtEnabled">
+          <option value="true">Aktywny (ON)</option>
+          <option value="false">Nieaktywny (OFF)</option>
+        </select>
+        <button onclick="saveWatchdog()">Zapisz ustawienia Watchdoga</button>
+      </div>
+
+      <h3>Zarejestrowane restarty z ostatnich 30 dni</h3>
+      <pre id="restartLog">Wczytywanie historii...</pre>
+      <button class="danger" onclick="postAction('/api/clear_restarts', 'Czy na pewno wyczyścić historię restartów?')">Reset danych o restartach</button>
+    </div>
+
+  </div>
+
+
+<script src="/app.js"></script>
+</body>
+</html>

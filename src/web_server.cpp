@@ -1,0 +1,355 @@
+#include "web_server.h"
+#include "config.h"
+#include "network.h"
+#include "modbus_master.h"
+#include "modbus_slave.h"
+#include "watchdog.h"
+#include "calculations.h"
+#include <WebServer.h>
+#include <LittleFS.h>
+#include <ArduinoJson.h>
+#include <WiFi.h>
+#include <Update.h>
+
+static WebServer* server = nullptr;
+static uint32_t bootEpoch = 0;
+static String uploadedConfigData = "";
+
+// Autoryzacja HTTP Basic Auth (login i hasło z konfiguracji)
+static bool checkAuth() {
+  if (!server->authenticate(sysConfig.webUser.c_str(), sysConfig.webPass.c_str())) {
+    server->requestAuthentication(BASIC_AUTH, "SmartBridge ESP32", "Wymagane logowanie");
+    return false;
+  }
+  return true;
+}
+
+// 1. Główna strona WWW ładowana z pamięci LittleFS (/index.html)
+static void handleRoot() {
+  if (!checkAuth()) return;
+
+  if (!LittleFS.exists("/index.html")) {
+    server->send(200, "text/html; charset=utf-8",
+      "<h2>SmartBridge ESP32 dziala!</h2>"
+      "<p>Brak pliku <b>/index.html</b> w pamieci LittleFS. Wgraj obraz systemu plikow (Upload Filesystem Image) w PlatformIO.</p>"
+      "<p><a href='/api/all'>Zobacz dane JSON (/api/all)</a> | <a href='/api/status'>Status (/api/status)</a></p>");
+    return;
+  }
+
+  File file = LittleFS.open("/index.html", "r");
+  server->streamFile(file, "text/html");
+  file.close();
+}
+
+// 2. Zakładka "Dane API" - pełne dane z falowników, obliczeń i rejestrów
+static void handleApiAll() {
+  JsonDocument doc;
+
+  doc["device"]   = DEVICE_NAME;
+  doc["firmware"] = FIRMWARE_VERSION;
+  doc["ip"]       = WiFi.localIP().toString();
+  doc["time"]     = getFormattedTime();
+  doc["uptime_s"] = millis() / 1000;
+
+  // Ustawienia SDongle dla formularza WWW
+  doc["sdongle_ip"]     = sysConfig.sdongleIP;
+  doc["sdongle_port"]   = sysConfig.sdonglePort;
+  doc["sdongle_id"]     = sysConfig.sdongleID;
+  doc["sdongle_active"] = sysConfig.sdongleActive;
+
+  // Przeliczone dane do tabeli na stronie głównej
+  JsonObject calc = doc["calculated"].to<JsonObject>();
+  calc["id1_u_dc"]     = calcData.id1_voltage_dc;
+  calc["id1_i_dc"]     = calcData.id1_current_dc;
+  calc["id1_p_dc"]     = calcData.id1_power_dc;
+  calc["id1_p_ac"]     = calcData.id1_active_power_ac;
+  calc["id2_u_dc"]     = calcData.id2_voltage_dc;
+  calc["id2_i_dc"]     = calcData.id2_current_dc;
+  calc["id2_p_dc"]     = calcData.id2_power_dc;
+  calc["id2_p_ac"]     = calcData.id2_active_power_ac;
+  calc["total_p_dc"]   = calcData.total_power_dc;
+  calc["total_p_ac"]   = calcData.total_active_power_ac;
+  calc["meter_p_ac"]   = calcData.meter_power_ac;
+
+  // Lista urządzeń i ich stan
+  JsonArray devs = doc["devices"].to<JsonArray>();
+  for (size_t i = 0; i < modbusDevices.size(); i++) {
+    JsonObject d = devs.add<JsonObject>();
+    d["index"]    = i + 1;
+    d["active"]   = modbusDevices.at(i).active;
+    d["type"]     = (int)modbusDevices.at(i).type;
+    d["id"]       = modbusDevices.at(i).modbusID;
+    d["name"]     = modbusDevices.at(i).name;
+    d["optCount"] = modbusDevices.at(i).optCount;
+    d["errors"]   = modbusDevices.at(i).errorCount;
+    d["last_age"] = (modbusDevices.at(i).lastReadTime == 0) ? -1 : (int)((millis() - modbusDevices.at(i).lastReadTime) / 1000);
+  }
+
+  String out;
+  serializeJsonPretty(doc, out);
+  server->send(200, "application/json; charset=utf-8", out);
+}
+
+
+// 3. Zakładka "Status" i "INFO" - diagnostyka sieci i sprzętu
+static void handleApiStatus() {
+  JsonDocument doc;
+
+  doc["product_name"]     = DEVICE_NAME;
+  doc["mac_address"]      = WiFi.macAddress();
+  doc["dhcp"]             = netConfig.useDHCP ? "Enable" : "Disable";
+  doc["ip_lan"]           = WiFi.localIP().toString();
+  doc["subnet_mask"]      = WiFi.subnetMask().toString();
+  doc["gateway"]          = WiFi.gatewayIP().toString();
+  doc["dns"]              = WiFi.dnsIP().toString();
+  doc["firmware_version"] = FIRMWARE_VERSION;
+  doc["system_time"]      = getFormattedTime();
+  doc["uptime_sec"]       = millis() / 1000;
+  doc["wifi_state"]       = (WiFi.status() == WL_CONNECTED) ? "Connected" : "Disconnected";
+  doc["wifi_rssi"]        = getWiFiRSSI();
+  doc["free_heap"]        = ESP.getFreeHeap();
+  doc["serial_number"]    = SERIAL_NUMBER;
+
+  // Diagnostyka Modbus
+  doc["last_poll_id"]     = lastPollID;
+  doc["last_poll_reg"]    = lastPollReg;
+  doc["last_poll_qty"]    = lastPollQty;
+  doc["last_client_ip"]   = lastModbusClientIP.toString();
+  doc["last_client_id"]   = lastClientID;
+  doc["last_client_reg"]  = lastClientReg;
+  doc["restart_history"]  = getRestartHistory();
+
+  // Status połączenia z SDongle
+  doc["sdongle_ip"]        = sysConfig.sdongleIP;
+  doc["sdongle_port"]      = sysConfig.sdonglePort;
+  doc["sdongle_active"]    = sysConfig.sdongleActive ? "ON" : "OFF";
+  doc["sdongle_connected"] = isSDongleConnected() ? "Connected" : "Disconnected";
+
+  String out;
+  serializeJsonPretty(doc, out);
+  server->send(200, "application/json; charset=utf-8", out);
+}
+
+// 4. Skaner sieci WiFi dla zakładki "Ustawienia sieci LAN"
+static void handleWifiScan() {
+  if (!checkAuth()) return;
+
+  int n = WiFi.scanNetworks();
+  JsonDocument doc;
+  JsonArray arr = doc.to<JsonArray>();
+
+  for (int i = 0; i < n; i++) {
+    JsonObject net = arr.add<JsonObject>();
+    net["ssid"]    = WiFi.SSID(i);
+    net["channel"] = WiFi.channel(i);
+    net["rssi"]    = WiFi.RSSI(i);
+    net["enc"]     = (WiFi.encryptionType(i) == WIFI_AUTH_OPEN) ? "OPEN" : "WPA2 PSK";
+  }
+  WiFi.scanDelete();
+
+  String out;
+  serializeJson(doc, out);
+  server->send(200, "application/json", out);
+}
+
+// 5. Archiwizacja konfiguracji (pobranie pliku config.json)
+static void handleBackup() {
+  if (!checkAuth()) return;
+
+  if (!LittleFS.exists("/config.json")) {
+    saveConfigToFlash();
+  }
+  File file = LittleFS.open("/config.json", "r");
+  server->sendHeader("Content-Disposition", "attachment; filename=\"smartbridge_backup.json\"");
+  server->streamFile(file, "application/json");
+  file.close();
+}
+
+// Odbieranie pliku konfiguracji wysyłanego z przeglądarki
+static void handleRestoreUpload() {
+  if (!checkAuth()) return;
+
+  HTTPUpload &upload = server->upload();
+  if (upload.status == UPLOAD_FILE_START) {
+    uploadedConfigData = "";
+  } else if (upload.status == UPLOAD_FILE_WRITE) {
+    for (size_t i = 0; i < upload.currentSize; i++) {
+      uploadedConfigData += (char)upload.buf[i];
+    }
+  }
+}
+
+// Weryfikacja JSON, zapis do /config.json i restart ESP32
+static void handleRestoreComplete() {
+  if (!checkAuth()) return;
+
+  if (uploadedConfigData.length() == 0) {
+    server->send(400, "text/plain; charset=utf-8", "Blad: Pusty plik konfiguracji!");
+    return;
+  }
+
+  JsonDocument testDoc;
+  DeserializationError err = deserializeJson(testDoc, uploadedConfigData);
+  if (err) {
+    uploadedConfigData = "";
+    server->send(400, "text/plain; charset=utf-8", "Blad: Nieprawidlowy format pliku JSON!");
+    return;
+  }
+
+  File file = LittleFS.open("/config.json", FILE_WRITE);
+  if (!file) {
+    uploadedConfigData = "";
+    server->send(500, "text/plain; charset=utf-8", "Blad zapisu do pamieci Flash!");
+    return;
+  }
+
+  file.print(uploadedConfigData);
+  file.close();
+  uploadedConfigData = "";
+
+  server->send(200, "text/plain; charset=utf-8", "Konfiguracja przywrocona! Restartowanie ESP32...");
+  delay(800);
+  ESP.restart();
+}
+
+
+// 6. Zapis zmian z formularzy WWW
+static void handleSaveSettings() {
+  if (!checkAuth()) return;
+
+  if (server->hasArg("plain")) {
+    JsonDocument doc;
+    if (!deserializeJson(doc, server->arg("plain"))) {
+      // Zmiana hasła / loginu
+      if (doc["newUser"].is<String>() && doc["newPass"].is<String>()) {
+        String oldP = doc["oldPass"] | "";
+        if (oldP == sysConfig.webPass) {
+          sysConfig.webUser = doc["newUser"].as<String>();
+          sysConfig.webPass = doc["newPass"].as<String>();
+        } else {
+          server->send(403, "text/plain", "Bledne stare haslo");
+          return;
+        }
+      }
+
+      // Zmiana ustawień sieci
+      if (doc["ssid"].is<String>()) {
+        netConfig.apMode   = doc["apMode"] | false;
+        netConfig.useDHCP  = doc["useDHCP"] | false;
+        netConfig.ssid     = doc["ssid"].as<String>();
+        if (doc["password"].as<String>().length() > 0) {
+          netConfig.password = doc["password"].as<String>();
+        }
+        netConfig.mdnsName = doc["mdnsName"] | netConfig.mdnsName;
+        netConfig.webPort  = doc["webPort"] | netConfig.webPort;
+
+        if (doc["ip"].is<String>()) netConfig.ip.fromString(doc["ip"].as<String>());
+        if (doc["gw"].is<String>()) netConfig.gateway.fromString(doc["gw"].as<String>());
+        if (doc["sn"].is<String>()) netConfig.subnet.fromString(doc["sn"].as<String>());
+        if (doc["dns1"].is<String>()) netConfig.dns1.fromString(doc["dns1"].as<String>());
+      }
+
+      // Zmiana ustawień SDongle i Bridge
+      if (doc["sdongleIP"].is<String>()) {
+        sysConfig.sdongleIP     = doc["sdongleIP"].as<String>();
+        sysConfig.sdonglePort   = doc["sdonglePort"] | 502;
+        sysConfig.sdongleID     = doc["sdongleID"] | 100;
+        sysConfig.sdongleActive = doc["sdongleActive"] | true;
+        reconnectSDongle();
+      }
+
+      saveConfigToFlash();
+      server->send(200, "text/plain", "Zapisano pomyslnie");
+      return;
+    }
+  }
+  server->send(400, "text/plain", "Nieprawidlowe dane JSON");
+}
+
+// 7. Aktualizacja OTA przez przeglądarkę (wgrywanie pliku firmware.bin)
+static void handleOtaUpload() {
+  if (!checkAuth()) return;
+
+  HTTPUpload &upload = server->upload();
+  if (upload.status == UPLOAD_FILE_START) {
+    Serial.printf("[WEB OTA] Rozpoczeto wgrywanie: %s\n", upload.filename.c_str());
+    if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
+      Update.printError(Serial);
+    }
+  } else if (upload.status == UPLOAD_FILE_WRITE) {
+    if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
+      Update.printError(Serial);
+    }
+  } else if (upload.status == UPLOAD_FILE_END) {
+    if (Update.end(true)) {
+      Serial.printf("[WEB OTA] Sukces! Wgrano %u bajtow. Restart...\n", upload.totalSize);
+    } else {
+      Update.printError(Serial);
+    }
+  }
+}
+
+void initWebServer() {
+  if (server != nullptr) {
+    delete server;
+  }
+  server = new WebServer(netConfig.webPort);
+
+  server->on("/", HTTP_GET, handleRoot);
+  server->on("/api/all", HTTP_GET, handleApiAll);
+  server->on("/api/status", HTTP_GET, handleApiStatus);
+  server->on("/api/wifi_scan", HTTP_GET, handleWifiScan);
+  server->on("/api/backup", HTTP_GET, handleBackup);
+  server->on("/api/restore", HTTP_POST, handleRestoreComplete, handleRestoreUpload);
+  server->on("/api/save", HTTP_POST, handleSaveSettings);
+  server->on("/app.js", HTTP_GET, []() {
+    if (!checkAuth()) return;
+    if (!LittleFS.exists("/app.js")) {
+      server->send(404, "text/plain", "Brak /app.js");
+      return;
+    }
+    File file = LittleFS.open("/app.js", "r");
+    server->streamFile(file, "application/javascript");
+    file.close();
+  });
+  
+  // Akcje systemowe (Restart, Reset fabryczny, Czyszczenie logów Watchdoga, Wylogowanie)
+  server->on("/api/restart", HTTP_POST, []() {
+    if (!checkAuth()) return;
+    server->send(200, "text/plain", "Restartowanie...");
+    triggerRestart("Restart reczny ze strony WWW");
+  });
+
+  server->on("/api/factory_reset", HTTP_POST, []() {
+    if (!checkAuth()) return;
+    server->send(200, "text/plain", "Przywracanie ustawien fabrycznych...");
+    factoryReset();
+  });
+
+  server->on("/api/clear_restarts", HTTP_POST, []() {
+    if (!checkAuth()) return;
+    clearRestartHistory();
+    server->send(200, "text/plain", "Historia wyczyszczona");
+  });
+
+  server->on("/logout", HTTP_GET, []() {
+    server->send(401, "text/html", "Wylogowano. <a href='/'>Zaloguj ponownie</a>");
+  });
+
+  // Aktualizacja OTA przez przeglądarkę
+  server->on("/update", HTTP_POST, []() {
+    if (!checkAuth()) return;
+    server->send(200, "text/plain", Update.hasError() ? "BLAD AKTUALIZACJI" : "OK - RESTART");
+    delay(500);
+    ESP.restart();
+  }, handleOtaUpload);
+
+  server->begin();
+  Serial.printf("[WEB] Serwer HTTP uruchomiony na porcie %u\n", netConfig.webPort);
+}
+
+void handleWebServer() {
+  if (server != nullptr) {
+    server->handleClient();
+  }
+}

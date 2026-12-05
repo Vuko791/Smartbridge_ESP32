@@ -1,0 +1,46 @@
+#include <Arduino.h>
+#include "config.h"
+#include "network.h"
+#include "modbus_master.h"
+#include "modbus_slave.h"
+#include "watchdog.h"
+#include "calculations.h"
+#include "web_server.h"
+
+void setup() {
+  Serial.begin(115200);
+  delay(500);
+
+  pinMode(PIN_LED_STATUS, OUTPUT);
+  digitalWrite(PIN_LED_STATUS, LOW);
+
+  loadDefaultConfig();
+  initNetwork();
+  initWatchdog();
+  initModbusMaster();
+  initModbusSlave(502);
+  initCalculations();
+  initWebServer();
+}
+
+
+void loop() {
+  handleResetButton();
+  handleNetwork();
+  handleWatchdog();
+  handleModbusMaster();
+  handleModbusSlave();
+  handleCalculations();
+  handleWebServer();
+  
+  static uint32_t lastPrint = 0;
+  if (millis() - lastPrint >= 10000) {
+    lastPrint = millis();
+    uint32_t age = (lastGoodPoll == 0) ? 0 : (millis() - lastGoodPoll) / 1000;
+    Serial.printf("[STATUS] Czas: %s | SDongle: %u s temu | Suma DC: %.0f W | Licznik: %d W\n",
+                  getFormattedTime().c_str(),
+                  age,
+                  calcData.total_power_dc,
+                  calcData.meter_power_ac);
+  }
+}

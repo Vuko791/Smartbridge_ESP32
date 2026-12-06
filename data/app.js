@@ -77,6 +77,8 @@ let invRows = '', batRows = '', mtrRows = '';
       const stData = await stRes.json();
       if (document.getElementById('statusJson')) document.getElementById('statusJson').innerText = JSON.stringify(stData, null, 2);
       if (document.getElementById('restartLog')) document.getElementById('restartLog').innerText = stData.restart_history;
+      if (document.getElementById('sysTime')) document.getElementById('sysTime').innerText = stData.system_time || '-';
+      if (document.getElementById('statusJson')) document.getElementById('statusJson').innerText = JSON.stringify(stData, null, 2);
     }
   } catch (e) { console.error('Blad odswiezania:', e); }
 }

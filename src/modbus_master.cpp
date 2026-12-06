@@ -2,7 +2,7 @@
 #include <WiFi.h>
 #include "config.h"
 
-IPAddress sdongleIP(192, 168, 1, 130);
+IPAddress sdongleIP(192, 168, 1, 138);
 const uint16_t sdPort = 502;
 WiFiClient sdClient;
 
@@ -53,13 +53,13 @@ void assignDeviceBlocks(ModbusDevice &dev) {
 void initModbusMaster() {
   if (!modbusDevices.empty()) return; // Jeśli wczytano już z /config.json, nie nadpisuj
 
-  ModbusDevice d1 = {true,  DEV_SUN2000_INVERTER, 1,   "Fotowoltaika 6,0 kWp", 0, 0, 0, {}};
-  ModbusDevice d2 = {true,  DEV_SUN2000_INVERTER, 2,   "Fotowoltaika 6,2 kWp", 0, 0, 0, {}};
-  ModbusDevice d3 = {false, DEV_NONE,             3,   "Falownik 3",           0, 0, 0, {}};
-  ModbusDevice d4 = {false, DEV_DTSU666_METER,    1,   "Licznik DTSU666-H",    0, 0, 0, {}};
-  ModbusDevice d5 = {true,  DEV_SDONGLE,          100, "SDongle Huawei",       0, 0, 0, {}};
+  ModbusDevice d1 = {true,  DEV_SUN2000_INVERTER, 1,   "FV 6,0 kWp", 0, 0, 0, {}};
+  ModbusDevice d2 = {true,  DEV_SUN2000_INVERTER, 2,   "FV 6,2 kWp", 0, 0, 0, {}};
+  ModbusDevice d3 = {false, DEV_NONE,             3,   "FV nr.3",           0, 0, 0, {}};
+  ModbusDevice d4 = {true, DEV_DTSU666_METER,     1,   "DTSU666-H",    0, 0, 0, {}};
+  ModbusDevice d5 = {true,  DEV_SDONGLE,          100, "SDongle",       0, 0, 0, {}};
   ModbusDevice d6 = {false, DEV_OPTIMIZER,        1,   "Optymalizatory",       10, 0, 0, {}};
-  ModbusDevice d7 = {false, DEV_LUNA2000,         1,   "Magazyn Luna2000",     0, 0, 0, {}};
+  ModbusDevice d7 = {false, DEV_LUNA2000,         1,   "Luna2000",     0, 0, 0, {}};
 
   modbusDevices = {d1, d2, d3, d4, d5, d6, d7};
 

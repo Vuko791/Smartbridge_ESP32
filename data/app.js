@@ -54,14 +54,14 @@ let invRows = '', batRows = '', mtrRows = '';
       if (!d.active) continue;
       const st = d.last_age >= 0 && d.last_age < 30 ? '<b style="color:green">OK</b>' : '<b style="color:red">WAIT</b>';
 
-      if (d.type === 1) invRows += `<tr><td>${d.index}</td><td>${d.id}</td><td><b>${d.name}</b></td><td>${d.model||'-'}</td><td>${st}</td><td>0x${(d.status_fw||0).toString(16)}</td><td>${d.p_ac||0}</td><td>${f1(d.p_dc1)} / ${f1(d.p_dc2)}</td><td>${f2(d.en_gen)} / ${f2(d.en_day)}</td><td>${f1(d.u_pv1)}V ${f2(d.i_pv1)}A / ${f1(d.u_pv2)}V ${f2(d.i_pv2)}A</td><td>${f1(d.v_l1)}/${f1(d.v_l2)}/${f1(d.v_l3)}</td><td>${f2(d.i_l1)}/${f2(d.i_l2)}/${f2(d.i_l3)}</td><td>${fmtT(d.tm_start)} / ${fmtT(d.tm_stop)}</td><td>${f1(d.temp)}°C</td></tr>`;
-      if (d.type === 5) batRows += `<tr><td>${d.index}</td><td>${d.id}</td><td><b>${d.name}</b></td><td>${st}</td><td>${d.bat_stat||'-'}</td><td>${f1(d.bat_soc)}%</td><td>${d.bat_p||0} W</td><td>${f1(d.bat_v)} V</td><td>${f1(d.bat_i)} A</td><td>${f1(d.bat_t)}°C</td><td>${f2(d.bat_ch_day)} / ${f2(d.bat_dis_day)}</td></tr>`;
-      if (d.type === 2) mtrRows += `<tr><td>${d.index}</td><td>${d.id}</td><td><b>${d.name}</b></td><td>${st}</td><td>${d.mtr_p||0} W</td><td>${d.mtr_p1||0}/${d.mtr_p2||0}/${d.mtr_p3||0}</td><td>${f1(d.mtr_v1)}/${f1(d.mtr_v2)}/${f1(d.mtr_v3)}</td><td>${f2(d.mtr_i1)}/${f2(d.mtr_i2)}/${f2(d.mtr_i3)}</td><td>${d.mtr_q||0}</td><td>${f2(d.mtr_imp)} / ${f2(d.mtr_exp)}</td><td>${f2(d.mtr_hz)}</td></tr>`;
+      if (d.type === 1) invRows += `<tr><td>${d.index}</td><td>${d.id}</td><td><b>${d.name}</b></td><td>${d.model||'-'}</td><td>${ageTxt}</td><td>${st}</td><td>0x${(d.status_fw||0).toString(16)}</td><td>${d.p_ac||0}</td><td>${f1(d.p_dc1)} / ${f1(d.p_dc2)}</td><td>${f2(d.en_gen)} / ${f2(d.en_day)}</td><td>${f1(d.u_pv1)}V ${f2(d.i_pv1)}A / ${f1(d.u_pv2)}V ${f2(d.i_pv2)}A</td><td>${f1(d.v_l1)}/${f1(d.v_l2)}/${f1(d.v_l3)}</td><td>${f2(d.i_l1)}/${f2(d.i_l2)}/${f2(d.i_l3)}</td><td>${fmtT(d.tm_start)} / ${fmtT(d.tm_stop)}</td><td>${f1(d.temp)}°C</td></tr>`;
+      if (d.type === 5) batRows += `<tr><td>${d.index}</td><td>${d.id}</td><td><b>${d.name}</b></td><td>${ageTxt}</td><td>${st}</td><td>${d.bat_stat||'-'}</td><td>${f1(d.bat_soc)}%</td><td>${d.bat_p||0} W</td><td>${f1(d.bat_v)} V</td><td>${f1(d.bat_i)} A</td><td>${f1(d.bat_t)}°C</td><td>${f2(d.bat_ch_day)} / ${f2(d.bat_dis_day)}</td></tr>`;
+      if (d.type === 2) mtrRows += `<tr><td>${d.index}</td><td>${d.id}</td><td><b>${d.name}</b></td><td>${ageTxt}</td><td>${st}</td><td>${d.mtr_p||0} W</td><td>${d.mtr_p1||0}/${d.mtr_p2||0}/${d.mtr_p3||0}</td><td>${f1(d.mtr_v1)}/${f1(d.mtr_v2)}/${f1(d.mtr_v3)}</td><td>${f2(d.mtr_i1)}/${f2(d.mtr_i2)}/${f2(d.mtr_i3)}</td><td>${d.mtr_q||0}</td><td>${f2(d.mtr_imp)} / ${f2(d.mtr_exp)}</td><td>${f2(d.mtr_hz)}</td></tr>`;
     }
-    if (document.getElementById('invertersTable')) document.getElementById('invertersTable').innerHTML = invRows || '<tr><td colspan="14">Brak falowników</td></tr>';
-    if (document.getElementById('batteriesTable')) document.getElementById('batteriesTable').innerHTML = batRows || '<tr><td colspan="11">Brak magazynu</td></tr>';
+    if (document.getElementById('invertersTable')) document.getElementById('invertersTable').innerHTML = invRows || '<tr><td colspan="15">Brak falowników</td></tr>';
+    if (document.getElementById('batteriesTable')) document.getElementById('batteriesTable').innerHTML = batRows || '<tr><td colspan="12">Brak magazynu</td></tr>';
 
-    if (document.getElementById('metersTable')) document.getElementById('metersTable').innerHTML = mtrRows || '<tr><td colspan="11">Brak licznika</td></tr>';
+    if (document.getElementById('metersTable')) document.getElementById('metersTable').innerHTML = mtrRows || '<tr><td colspan="12">Brak licznika</td></tr>';
     if (document.getElementById('sumDc') && c) {
       document.getElementById('sumDc').innerText = Number(c.total_p_dc || 0).toFixed(0) + ' W';
       document.getElementById('sumAc').innerText = (c.total_p_ac || 0) + ' W';

@@ -94,6 +94,7 @@ async function refreshData() {
       document.getElementById('sdActiveP').innerText = (c.sd_active_p || 0) + ' W';
     }
 
+    const stRes = await fetch('/api/status');
     if (stRes.ok) {
       const stData = await stRes.json();
       if (document.getElementById('statusJson')) {

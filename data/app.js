@@ -47,84 +47,53 @@ async function refreshData() {
       devicesLoaded = true;
     }
 
-    let rows = '';
-    data.devices.forEach(d => {
-    let rows = '';
-    data.devices.forEach(d => {
-      if (d.type === 0 && !d.active) return;
+    let htmlRows = '';
+    for (const dev of data.devices) {
+      if (dev.type === 0 && !dev.active) continue;
 
-      let ageTxt = d.last_age < 0 ? 'Brak' : d.last_age + ' s temu';
-      let stTxt = '';
-      if (!d.active) {
-        stTxt = '<b style="color:gray">OFF</b>';
-      } else if (d.last_age >= 0 && d.last_age < 30) {
-        stTxt = '<b style="color:green">OK</b>';
-      } else {
-        stTxt = '<b style="color:red">WAIT</b>';
-      }
+      const lastSeen = dev.last_age < 0 ? 'Brak' : `${dev.last_age} s temu`;
+      let statusBadge = '<b style="color:red">WAIT</b>';
+      if (!dev.active) statusBadge = '<b style="color:gray">OFF</b>';
+      else if (dev.last_age >= 0 && dev.last_age < 30) statusBadge = '<b style="color:green">OK</b>';
 
-      let model = d.model || (d.type === 3 ? 'SDongle' : '-');
-      let pDc   = (d.type === 1 && d.p_dc !== undefined) ? d.p_dc : '-';
-      let pAc   = (d.type === 1 && d.p_ac !== undefined) ? d.p_ac : '-';
-      let uDc   = (d.type === 1 && d.u_dc !== undefined) ? d.u_dc.toFixed(1) + ' V' : '-';
-      let iDc   = (d.type === 1 && d.i_dc !== undefined) ? d.i_dc.toFixed(2) + ' A' : '-';
-      let enGen = (d.type === 1 && d.en_gen !== undefined) ? d.en_gen.toFixed(2) : '-';
-      let enDay = (d.type === 1 && d.en_day !== undefined) ? d.en_day.toFixed(2) : '-';
-      let vL1   = (d.type === 1 && d.v_l1 !== undefined) ? d.v_l1.toFixed(1) : '-';
-      let vL2   = (d.type === 1 && d.v_l2 !== undefined) ? d.v_l2.toFixed(1) : '-';
-      let vL3   = (d.type === 1 && d.v_l3 !== undefined) ? d.v_l3.toFixed(1) : '-';
-      let iL1   = (d.type === 1 && d.i_l1 !== undefined) ? d.i_l1.toFixed(2) : '-';
-      let iL2   = (d.type === 1 && d.i_l2 !== undefined) ? d.i_l2.toFixed(2) : '-';
-      let iL3   = (d.type === 1 && d.i_l3 !== undefined) ? d.i_l3.toFixed(2) : '-';
-      let temp  = (d.type === 1 && d.temp !== undefined) ? d.temp.toFixed(1) + ' °C' : '-';
-      let pf    = (d.type === 1 && d.pf !== undefined) ? d.pf.toFixed(3) : '-';
-      let stFw  = (d.type === 1 && d.status_fw !== undefined) ? '0x' + d.status_fw.toString(16).toUpperCase() : '-';
+      const isInv = (dev.type === 1);
+      const modelTxt = dev.model || (dev.type === 3 ? 'SDongle' : '-');
+      const f1 = v => (isInv && v !== undefined) ? v.toFixed(1) : '-';
+      const f2 = v => (isInv && v !== undefined) ? v.toFixed(2) : '-';
+      const raw = v => (isInv && v !== undefined) ? v : '-';
 
-      rows += `<tr>
-        <td>${d.index}</td>
-        <td>${d.id}</td>
-        <td><b>${d.name}</b></td>
-        <td>${model}</td>
-        <td>${ageTxt}</td>
-        <td>${stTxt}</td>
-        <td>${d.errors}</td>
-        <td>${pDc}</td>
-        <td>${pAc}</td>
-        <td>${uDc}</td>
-        <td>${iDc}</td>
-        <td>${enGen}</td>
-        <td>${enDay}</td>
-        <td>${vL1}</td>
-        <td>${vL2}</td>
-        <td>${vL3}</td>
-        <td>${iL1}</td>
-        <td>${iL2}</td>
-        <td>${iL3}</td>
-        <td>${temp}</td>
-        <td>${pf}</td>
-        <td>${stFw}</td>
+      htmlRows += `<tr>
+        <td>${dev.index}</td><td>${dev.id}</td><td><b>${dev.name}</b></td><td>${modelTxt}</td>
+        <td>${lastSeen}</td><td>${statusBadge}</td><td>${dev.errors}</td>
+        <td>${raw(dev.p_dc)}</td><td>${raw(dev.p_ac)}</td>
+        <td>${isInv && dev.u_dc !== undefined ? dev.u_dc.toFixed(1) + ' V' : '-'}</td>
+        <td>${isInv && dev.i_dc !== undefined ? dev.i_dc.toFixed(2) + ' A' : '-'}</td>
+        <td>${f2(dev.en_gen)}</td><td>${f2(dev.en_day)}</td>
+        <td>${f1(dev.v_l1)}</td><td>${f1(dev.v_l2)}</td><td>${f1(dev.v_l3)}</td>
+        <td>${f2(dev.i_l1)}</td><td>${f2(dev.i_l2)}</td><td>${f2(dev.i_l3)}</td>
+        <td>${isInv && dev.temp !== undefined ? dev.temp.toFixed(1) + ' °C' : '-'}</td>
+        <td>${isInv && dev.pf !== undefined ? dev.pf.toFixed(3) : '-'}</td>
+        <td>${isInv && dev.status_fw !== undefined ? '0x' + dev.status_fw.toString(16).toUpperCase() : '-'}</td>
       </tr>`;
-    });
-
-    if (document.getElementById('invertersTable')) {
-      document.getElementById('invertersTable').innerHTML = rows || '<tr><td colspan="22">Brak aktywnych urządzeń</td></tr>';
     }
 
-    });
+    const tbl = document.getElementById('invertersTable');
+    if (tbl) tbl.innerHTML = htmlRows || '<tr><td colspan="22">Brak aktywnych urządzeń</td></tr>';
 
-    if (document.getElementById('invertersTable')) {
-      document.getElementById('invertersTable').innerHTML = rows || '<tr><td colspan="11">Brak aktywnych urządzeń</td></tr>';
+    if (document.getElementById('sumDc') && c) {
+      document.getElementById('sumDc').innerText = Number(c.total_p_dc || 0).toFixed(0) + ' W';
+      document.getElementById('sumAc').innerText = (c.total_p_ac || 0) + ' W';
+      document.getElementById('meterAc').innerText = (c.meter_p_ac || 0) + ' W';
     }
 
-    if (document.getElementById('sdInputP')) {
-      document.getElementById('sdInputP').innerText = c.sd_input_p + ' W';
-      document.getElementById('sdLoadP').innerText = c.sd_load_p + ' W';
-      document.getElementById('sdGridP').innerText = c.sd_grid_p + ' W';
-      document.getElementById('sdBattP').innerText = c.sd_batt_p + ' W';
-      document.getElementById('sdActiveP').innerText = c.sd_active_p + ' W';
+    if (document.getElementById('sdInputP') && c) {
+      document.getElementById('sdInputP').innerText = (c.sd_input_p || 0) + ' W';
+      document.getElementById('sdLoadP').innerText = (c.sd_load_p || 0) + ' W';
+      document.getElementById('sdGridP').innerText = (c.sd_grid_p || 0) + ' W';
+      document.getElementById('sdBattP').innerText = (c.sd_batt_p || 0) + ' W';
+      document.getElementById('sdActiveP').innerText = (c.sd_active_p || 0) + ' W';
     }
 
-    const stRes = await fetch('/api/status');
     if (stRes.ok) {
       const stData = await stRes.json();
       if (document.getElementById('statusJson')) {

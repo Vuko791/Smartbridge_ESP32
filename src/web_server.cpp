@@ -70,6 +70,11 @@ static void handleApiAll() {
   calc["total_p_dc"]   = calcData.total_power_dc;
   calc["total_p_ac"]   = calcData.total_active_power_ac;
   calc["meter_p_ac"]   = calcData.meter_power_ac;
+  calc["sd_input_p"]   = calcData.sd_total_input_power;
+  calc["sd_load_p"]    = calcData.sd_load_power;
+  calc["sd_grid_p"]    = calcData.sd_grid_power;
+  calc["sd_batt_p"]    = calcData.sd_total_battery_power;
+  calc["sd_active_p"]  = calcData.sd_total_active_power;
 
   // Lista urządzeń i ich stan
   JsonArray devs = doc["devices"].to<JsonArray>();
@@ -249,13 +254,44 @@ static void handleSaveSettings() {
         if (doc["dns1"].is<String>()) netConfig.dns1.fromString(doc["dns1"].as<String>());
       }
 
-      // Zmiana ustawień SDongle i Bridge
+      // Zmiana ustawień SDongle i serwera Slave
       if (doc["sdongleIP"].is<String>()) {
         sysConfig.sdongleIP     = doc["sdongleIP"].as<String>();
         sysConfig.sdonglePort   = doc["sdonglePort"] | 502;
         sysConfig.sdongleID     = doc["sdongleID"] | 100;
         sysConfig.sdongleActive = doc["sdongleActive"] | true;
+
+        if (doc["slavePort"].is<int>()) {
+          sysConfig.slavePort       = doc["slavePort"] | 502;
+          sysConfig.slaveMaxClients = doc["slaveMaxClients"] | 5;
+          sysConfig.slaveActive     = doc["slaveActive"] | true;
+        }
         reconnectSDongle();
+      }
+
+      // Aktualizacja listy 7 urządzeń z zakładki Ustawienia Bridge Modbus
+      if (doc["devices"].is<JsonArray>()) {
+        JsonArray devs = doc["devices"].as<JsonArray>();
+        for (size_t i = 0; i < devs.size() && i < modbusDevices.size(); i++) {
+          JsonObject d = devs[i];
+          DeviceType newType = (DeviceType)(d["type"] | 0);
+          bool typeChanged   = (modbusDevices.at(i).type != newType);
+
+          modbusDevices.at(i).active   = d["active"] | false;
+          modbusDevices.at(i).type     = newType;
+          modbusDevices.at(i).modbusID = d["id"] | 1;
+          modbusDevices.at(i).name     = d["name"] | "Urzadzenie";
+          modbusDevices.at(i).optCount = d["optCount"] | 0;
+
+          if (typeChanged) {
+            assignDeviceBlocks(modbusDevices.at(i));
+          }
+        }
+      }
+
+      // Zmiana ustawień Watchdoga
+      if (doc["wdtEnabled"].is<bool>()) {
+        wdtConfig.enabled = doc["wdtEnabled"].as<bool>();
       }
 
       saveConfigToFlash();
@@ -265,6 +301,7 @@ static void handleSaveSettings() {
   }
   server->send(400, "text/plain", "Nieprawidlowe dane JSON");
 }
+
 
 // 7. Aktualizacja OTA przez przeglądarkę (wgrywanie pliku firmware.bin)
 static void handleOtaUpload() {

@@ -15,10 +15,17 @@ struct CalculatedData {
   float id2_power_dc;
   int32_t id2_active_power_ac;
 
-  // Sumy i licznik
+   // Sumy obliczone przez ESP32
   float total_power_dc;
   int32_t total_active_power_ac;
-  int32_t meter_power_ac; // (-eksport, +import)
+  int32_t meter_power_ac;
+
+  // Dane odczytane bezpośrednio z SDongle (37498-37517 wg dokumentacji Huawei)
+  uint32_t sd_total_input_power;   // 37498 (U32) [W]
+  uint32_t sd_load_power;          // 37500 (U32) [W]
+  int32_t  sd_grid_power;          // 37502 (INT32) [W] (+ kupno, - sprzedaz)
+  int32_t  sd_total_battery_power; // 37504 (INT32) [W] (+ ladowanie, - rozladowanie)
+  int32_t  sd_total_active_power;  // 37516 (INT32) [W]
 };
 
 extern CalculatedData calcData;

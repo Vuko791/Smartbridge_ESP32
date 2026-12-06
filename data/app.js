@@ -24,6 +24,8 @@ function showPage(pageId, el) {
 
   if (el) el.classList.add('active');
   refreshData();
+
+  
 }
 
 async function refreshData() {
@@ -93,6 +95,14 @@ async function refreshData() {
       document.getElementById('invertersTable').innerHTML = rows || '<tr><td colspan="11">Brak aktywnych urządzeń</td></tr>';
     }
 
+    if (document.getElementById('sdInputP')) {
+      document.getElementById('sdInputP').innerText = c.sd_input_p + ' W';
+      document.getElementById('sdLoadP').innerText = c.sd_load_p + ' W';
+      document.getElementById('sdGridP').innerText = c.sd_grid_p + ' W';
+      document.getElementById('sdBattP').innerText = c.sd_batt_p + ' W';
+      document.getElementById('sdActiveP').innerText = c.sd_active_p + ' W';
+    }
+    
     const stRes = await fetch('/api/status');
     if (stRes.ok) {
       const stData = await stRes.json();

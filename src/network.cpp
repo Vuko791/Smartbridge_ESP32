@@ -69,6 +69,18 @@ void handleNetwork() {
 
   if (netConfig.apMode) return;
 
+  // Delikatny błysk diodą (100 ms) co 5 sekund jako sygnał aktywnego połączenia WiFi
+  if (WiFi.status() == WL_CONNECTED) {
+    static uint32_t lastBlink = 0;
+    uint32_t elapsed = millis() - lastBlink;
+    if (elapsed >= 5000) {
+      lastBlink = millis();
+      digitalWrite(PIN_LED_STATUS, HIGH);
+    } else if (elapsed >= 100) {
+      digitalWrite(PIN_LED_STATUS, LOW);
+    }
+  }
+
   static uint32_t lastCheck = 0;
   if (millis() - lastCheck >= 10000) {
     lastCheck = millis();
@@ -97,3 +109,4 @@ int getWiFiRSSI() {
   }
   return 0;
 }
+

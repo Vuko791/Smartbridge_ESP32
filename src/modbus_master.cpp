@@ -26,19 +26,19 @@ void assignDeviceBlocks(ModbusDevice &dev) {
   else if (dev.type == DEV_SUN2000_INVERTER) {
     dev.blocks.push_back({30000, 36, 1000,  {0}});
     dev.blocks.push_back({30070, 13, 1000,  {0}});
-    dev.blocks.push_back({32000, 11, 10000, {0}});
+    dev.blocks.push_back({32000, 11, 3000, {0}});
     dev.blocks.push_back({32016, 8,  2000,  {0}});
     dev.blocks.push_back({32064, 25, 2000,  {0}});
     dev.blocks.push_back({32090, 26, 2000,  {0}});
 
     if (dev.modbusID == 1) {
       dev.blocks.push_back({37100, 39, 2000,  {0}});
-      dev.blocks.push_back({40000, 2,  10000, {0}});
+      dev.blocks.push_back({40000, 2,  3000, {0}});
       dev.blocks.push_back({40126, 2,  2000,  {0}});
       dev.blocks.push_back({47415, 1,  2000,  {0}});
       dev.blocks.push_back({47416, 2,  2000,  {0}});
     } else {
-      dev.blocks.push_back({40000, 2,  10000, {0}});
+      dev.blocks.push_back({40000, 2,  5000, {0}});
     }
   }
   else if (dev.type == DEV_LUNA2000) {
@@ -110,7 +110,7 @@ static bool readBlock(RegBlock &b, uint8_t unitID) {
     uint32_t t0 = millis();
     int idx = 0;
 
-    while (millis() - t0 < 9500) {
+    while (millis() - t0 < 10500) {
       yield();
       if (!sdClient.connected()) {
         sdClient.stop();
@@ -169,6 +169,7 @@ void handleModbusMaster() {
   if (readBlock(blk, dev.modbusID)) {
     lastGoodPoll = millis();
     dev.lastReadTime = lastGoodPoll;
+    dev.errorCount = 0;
   } else {
     dev.errorCount++;
   }

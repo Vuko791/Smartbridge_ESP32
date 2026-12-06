@@ -26,7 +26,7 @@ void loadDefaultConfig() {
   sysConfig.webUser = "admin";
   sysConfig.webPass = "admin";
 
-  sysConfig.sdongleIP     = "192.168.1.132";
+  sysConfig.sdongleIP     = "192.168.1.137";
   sysConfig.sdonglePort   = 502;
   sysConfig.sdongleID     = 100;
   sysConfig.sdongleActive = true;

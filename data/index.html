@@ -67,17 +67,24 @@
     <!-- 1. STRONA GŁÓWNA -->
     <div id="page-home" class="page active-page">
       <h2>Lista Falowników i Urządzeń</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>#</th><th>ID</th><th>Nazwa</th><th>Typ</th><th>Ostatni odczyt</th><th>Status</th><th>Błędy</th>
-            <th>P DC [W]</th><th>P AC [W]</th><th>V DC</th><th>I DC</th>
-          </tr>
-        </thead>
-        <tbody id="invertersTable">
-          <tr><td colspan="11">Ładowanie danych z ESP32...</td></tr>
-        </tbody>
-      </table>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>ID</th><th>Nazwa</th><th>Model</th><th>Ostatni odczyt</th><th>Status</th><th>Błędy</th>
+              <th>P DC [W]</th><th>P AC [W]</th><th>V DC</th><th>I DC</th>
+              <th>En gen [kWh]</th><th>En day [kWh]</th>
+              <th>V L1</th><th>V L2</th><th>V L3</th>
+              <th>I L1</th><th>I L2</th><th>I L3</th>
+              <th>Temp</th><th>PF</th><th>StatusFW</th>
+            </tr>
+          </thead>
+          <tbody id="invertersTable">
+            <tr><td colspan="22">Ładowanie danych z ESP32...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
 
       <h3>Podsumowanie instalacji</h3>
       <table>

@@ -47,67 +47,41 @@ async function refreshData() {
       devicesLoaded = true;
     }
 
-    let htmlRows = '';
-    for (const dev of data.devices) {
-      if (dev.type === 0 && !dev.active) continue;
+let invRows = '', batRows = '', mtrRows = '';
+    const f1 = v => v !== undefined ? Number(v).toFixed(1) : '-', f2 = v => v !== undefined ? Number(v).toFixed(2) : '-';
+    const fmtT = ts => ts > 86400 ? new Date(ts * 1000).toLocaleTimeString('pl-PL', {hour:'2-digit', minute:'2-digit'}) : '-';
+    for (const d of data.devices) {
+      if (!d.active) continue;
+      const st = d.last_age >= 0 && d.last_age < 30 ? '<b style="color:green">OK</b>' : '<b style="color:red">WAIT</b>';
 
-      const lastSeen = dev.last_age < 0 ? 'Brak' : `${dev.last_age} s temu`;
-      let statusBadge = '<b style="color:red">WAIT</b>';
-      if (!dev.active) statusBadge = '<b style="color:gray">OFF</b>';
-      else if (dev.last_age >= 0 && dev.last_age < 30) statusBadge = '<b style="color:green">OK</b>';
-
-      const isInv = (dev.type === 1);
-      const modelTxt = dev.model || (dev.type === 3 ? 'SDongle' : '-');
-      const f1 = v => (isInv && v !== undefined) ? v.toFixed(1) : '-';
-      const f2 = v => (isInv && v !== undefined) ? v.toFixed(2) : '-';
-      const raw = v => (isInv && v !== undefined) ? v : '-';
-
-      htmlRows += `<tr>
-        <td>${dev.index}</td><td>${dev.id}</td><td><b>${dev.name}</b></td><td>${modelTxt}</td>
-        <td>${lastSeen}</td><td>${statusBadge}</td><td>${dev.errors}</td>
-        <td>${raw(dev.p_dc)}</td><td>${raw(dev.p_ac)}</td>
-        <td>${isInv && dev.u_dc !== undefined ? dev.u_dc.toFixed(1) + ' V' : '-'}</td>
-        <td>${isInv && dev.i_dc !== undefined ? dev.i_dc.toFixed(2) + ' A' : '-'}</td>
-        <td>${f2(dev.en_gen)}</td><td>${f2(dev.en_day)}</td>
-        <td>${f1(dev.v_l1)}</td><td>${f1(dev.v_l2)}</td><td>${f1(dev.v_l3)}</td>
-        <td>${f2(dev.i_l1)}</td><td>${f2(dev.i_l2)}</td><td>${f2(dev.i_l3)}</td>
-        <td>${isInv && dev.temp !== undefined ? dev.temp.toFixed(1) + ' °C' : '-'}</td>
-        <td>${isInv && dev.pf !== undefined ? dev.pf.toFixed(3) : '-'}</td>
-        <td>${isInv && dev.status_fw !== undefined ? '0x' + dev.status_fw.toString(16).toUpperCase() : '-'}</td>
-      </tr>`;
+      if (d.type === 1) invRows += `<tr><td>${d.index}</td><td>${d.id}</td><td><b>${d.name}</b></td><td>${d.model||'-'}</td><td>${st}</td><td>0x${(d.status_fw||0).toString(16)}</td><td>${d.p_ac||0}</td><td>${f1(d.p_dc1)} / ${f1(d.p_dc2)}</td><td>${f2(d.en_gen)} / ${f2(d.en_day)}</td><td>${f1(d.u_pv1)}V ${f2(d.i_pv1)}A / ${f1(d.u_pv2)}V ${f2(d.i_pv2)}A</td><td>${f1(d.v_l1)}/${f1(d.v_l2)}/${f1(d.v_l3)}</td><td>${f2(d.i_l1)}/${f2(d.i_l2)}/${f2(d.i_l3)}</td><td>${fmtT(d.tm_start)} / ${fmtT(d.tm_stop)}</td><td>${f1(d.temp)}°C</td></tr>`;
+      if (d.type === 5) batRows += `<tr><td>${d.index}</td><td>${d.id}</td><td><b>${d.name}</b></td><td>${st}</td><td>${d.bat_stat||'-'}</td><td>${f1(d.bat_soc)}%</td><td>${d.bat_p||0} W</td><td>${f1(d.bat_v)} V</td><td>${f1(d.bat_i)} A</td><td>${f1(d.bat_t)}°C</td><td>${f2(d.bat_ch_day)} / ${f2(d.bat_dis_day)}</td></tr>`;
+      if (d.type === 2) mtrRows += `<tr><td>${d.index}</td><td>${d.id}</td><td><b>${d.name}</b></td><td>${st}</td><td>${d.mtr_p||0} W</td><td>${d.mtr_p1||0}/${d.mtr_p2||0}/${d.mtr_p3||0}</td><td>${f1(d.mtr_v1)}/${f1(d.mtr_v2)}/${f1(d.mtr_v3)}</td><td>${f2(d.mtr_i1)}/${f2(d.mtr_i2)}/${f2(d.mtr_i3)}</td><td>${d.mtr_q||0}</td><td>${f2(d.mtr_imp)} / ${f2(d.mtr_exp)}</td><td>${f2(d.mtr_hz)}</td></tr>`;
     }
+    if (document.getElementById('invertersTable')) document.getElementById('invertersTable').innerHTML = invRows || '<tr><td colspan="14">Brak falowników</td></tr>';
+    if (document.getElementById('batteriesTable')) document.getElementById('batteriesTable').innerHTML = batRows || '<tr><td colspan="11">Brak magazynu</td></tr>';
 
-    const tbl = document.getElementById('invertersTable');
-    if (tbl) tbl.innerHTML = htmlRows || '<tr><td colspan="22">Brak aktywnych urządzeń</td></tr>';
-
+    if (document.getElementById('metersTable')) document.getElementById('metersTable').innerHTML = mtrRows || '<tr><td colspan="11">Brak licznika</td></tr>';
     if (document.getElementById('sumDc') && c) {
       document.getElementById('sumDc').innerText = Number(c.total_p_dc || 0).toFixed(0) + ' W';
       document.getElementById('sumAc').innerText = (c.total_p_ac || 0) + ' W';
       document.getElementById('meterAc').innerText = (c.meter_p_ac || 0) + ' W';
     }
-
     if (document.getElementById('sdInputP') && c) {
-      document.getElementById('sdInputP').innerText = (c.sd_input_p || 0) + ' W';
-      document.getElementById('sdLoadP').innerText = (c.sd_load_p || 0) + ' W';
-      document.getElementById('sdGridP').innerText = (c.sd_grid_p || 0) + ' W';
-      document.getElementById('sdBattP').innerText = (c.sd_batt_p || 0) + ' W';
+      document.getElementById('sdInputP').innerText = (c.sd_input_p || 0) + ' W'; document.getElementById('sdLoadP').innerText = (c.sd_load_p || 0) + ' W';
+      document.getElementById('sdGridP').innerText = (c.sd_grid_p || 0) + ' W'; document.getElementById('sdBattP').innerText = (c.sd_batt_p || 0) + ' W';
       document.getElementById('sdActiveP').innerText = (c.sd_active_p || 0) + ' W';
     }
-
     const stRes = await fetch('/api/status');
     if (stRes.ok) {
       const stData = await stRes.json();
-      if (document.getElementById('statusJson')) {
-        document.getElementById('statusJson').innerText = JSON.stringify(stData, null, 2);
-      }
-      if (document.getElementById('restartLog')) {
-        document.getElementById('restartLog').innerText = stData.restart_history;
-      }
+      if (document.getElementById('statusJson')) document.getElementById('statusJson').innerText = JSON.stringify(stData, null, 2);
+      if (document.getElementById('restartLog')) document.getElementById('restartLog').innerText = stData.restart_history;
     }
-  } catch (e) {
-    console.error('Blad odswiezania:', e);
-  }
+  } catch (e) { console.error('Blad odswiezania:', e); }
 }
+
+
 
 function renderDevicesConfig(devices) {
   const tbody = document.getElementById('devicesConfigTable');

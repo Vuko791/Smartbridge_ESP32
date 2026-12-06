@@ -111,12 +111,6 @@ static void handleApiAll() {
     JsonObject obj = devArr.add<JsonObject>();
     obj["index"] = idx + 1;
     obj["active"] = item.active;
-
-  }
-
-  String out;
-  serializeJsonPretty(doc, out);
-  server->send(200, "application/json; charset=utf-8", out);
     obj["type"] = (int)item.type;
     obj["id"] = item.modbusID;
     obj["name"] = item.name;
@@ -150,9 +144,13 @@ static void handleApiAll() {
       obj["bat_v"] = readDevU16(item, 37762) / 10.0f; obj["bat_i"] = (int16_t)readDevU16(item, 37763) / 10.0f;
       obj["bat_p"] = (int32_t)readDevU32(item, 37765); obj["bat_t"] = (int16_t)readDevU16(item, 37752) / 10.0f;
       obj["bat_ch_day"] = readDevU32(item, 37784) / 100.0f; obj["bat_dis_day"] = readDevU32(item, 37786) / 100.0f;
-    } }
+    } 
+  }
 
-
+  String out;
+  serializeJsonPretty(doc, out);
+  server->send(200, "application/json; charset=utf-8", out);
+}
 
 // 3. Zakładka "Status" i "INFO" - diagnostyka sieci i sprzętu
 static void handleApiStatus() {

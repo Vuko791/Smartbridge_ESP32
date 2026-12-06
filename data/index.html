@@ -66,24 +66,17 @@
 
     <!-- 1. STRONA GŁÓWNA -->
     <div id="page-home" class="page active-page">
-      <h2>Lista Falowników i Urządzeń</h2>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th><th>ID</th><th>Nazwa</th><th>Model</th><th>Ostatni odczyt</th><th>Status</th><th>Błędy</th>
-              <th>P DC [W]</th><th>P AC [W]</th><th>V DC</th><th>I DC</th>
-              <th>En gen [kWh]</th><th>En day [kWh]</th>
-              <th>V L1</th><th>V L2</th><th>V L3</th>
-              <th>I L1</th><th>I L2</th><th>I L3</th>
-              <th>Temp</th><th>PF</th><th>StatusFW</th>
-            </tr>
-          </thead>
-          <tbody id="invertersTable">
-            <tr><td colspan="22">Ładowanie danych z ESP32...</td></tr>
-          </tbody>
-        </table>
-      </div>
+<h3>Lista Falowników</h3>
+<table><thead><tr><th>ID</th><th>Nazwa</th><th>P AC</th><th>P DC1/2</th><th>V/I DC1/2</th><th>En gen/day</th><th>Temp</th></tr></thead>
+<tbody id="invertersTable"></tbody></table>
+
+<h3>Lista Magazynów Energii (Luna2000)</h3>
+<table><thead><tr><th>ID</th><th>Status</th><th>SOC [%]</th><th>Moc [W]</th><th>U [V]</th><th>I [A]</th><th>Temp</th></tr></thead>
+<tbody id="batteriesTable"></tbody></table>
+
+<h3>Lista Liczników RS485 (DTSU666-H)</h3>
+<table><thead><tr><th>ID</th><th>P [W]</th><th>P L1-L3</th><th>V L1-L3</th><th>I L1-L3</th><th>Q [var]</th><th>Imp/Exp [kWh]</th><th>Hz</th></tr></thead>
+<tbody id="metersTable"></tbody></table>
 
 
       <h3>Podsumowanie instalacji</h3>

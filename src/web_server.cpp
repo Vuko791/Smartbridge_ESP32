@@ -105,48 +105,53 @@ static void handleApiAll() {
   calc["sd_active_p"]  = calcData.sd_total_active_power;
 
   // Lista urządzeń i ich stan + pełne parametry dla falowników
-  JsonArray devs = doc["devices"].to<JsonArray>();
-  for (size_t i = 0; i < modbusDevices.size(); i++) {
-    ModbusDevice &dev = modbusDevices.at(i);
-    JsonObject d = devs.add<JsonObject>();
-    d["index"]    = i + 1;
-    d["active"]   = dev.active;
-    d["type"]     = (int)dev.type;
-    d["id"]       = dev.modbusID;
-    d["name"]     = dev.name;
-    d["optCount"] = dev.optCount;
-    d["errors"]   = dev.errorCount;
-    d["last_age"] = (dev.lastReadTime == 0) ? -1 : (int)((millis() - dev.lastReadTime) / 1000);
+  JsonArray devArr = doc["devices"].to<JsonArray>();
+  for (size_t idx = 0; idx < modbusDevices.size(); idx++) {
+    ModbusDevice &item = modbusDevices.at(idx);
+    JsonObject obj = devArr.add<JsonObject>();
+    obj["index"] = idx + 1;
+    obj["active"] = item.active;
 
-    if (dev.type == DEV_SUN2000_INVERTER) {
-      float u_pv1 = readDevU16(dev, 32016) / 10.0f;
-      float u_pv2 = readDevU16(dev, 32018) / 10.0f;
-      float i_pv1 = (int16_t)readDevU16(dev, 32017) / 100.0f;
-      float i_pv2 = (int16_t)readDevU16(dev, 32019) / 100.0f;
-
-      d["model"]    = readDevString(dev, 30000, 15);
-      d["u_dc"]     = (u_pv1 + u_pv2) / 2.0f;
-      d["i_dc"]     = i_pv1 + i_pv2;
-      d["p_dc"]     = (int32_t)readDevU32(dev, 32064);
-      d["p_ac"]     = (int32_t)readDevU32(dev, 32080);
-      d["en_gen"]   = readDevU32(dev, 32106) / 100.0f;
-      d["en_day"]   = readDevU32(dev, 32114) / 100.0f;
-      d["v_l1"]     = readDevU16(dev, 32066) / 10.0f;
-      d["v_l2"]     = readDevU16(dev, 32067) / 10.0f;
-      d["v_l3"]     = readDevU16(dev, 32068) / 10.0f;
-      d["i_l1"]     = (int32_t)readDevU32(dev, 32072) / 1000.0f;
-      d["i_l2"]     = (int32_t)readDevU32(dev, 32074) / 1000.0f;
-      d["i_l3"]     = (int32_t)readDevU32(dev, 32076) / 1000.0f;
-      d["temp"]     = (int16_t)readDevU16(dev, 32087) / 10.0f;
-      d["pf"]       = (int16_t)readDevU16(dev, 32084) / 1000.0f;
-      d["status_fw"]= readDevU16(dev, 32089);
-    }
   }
 
   String out;
   serializeJsonPretty(doc, out);
   server->send(200, "application/json; charset=utf-8", out);
-}
+    obj["type"] = (int)item.type;
+    obj["id"] = item.modbusID;
+    obj["name"] = item.name;
+    obj["optCount"] = item.optCount;
+    obj["errors"] = item.errorCount;
+    obj["last_age"] = (item.lastReadTime == 0) ? -1 : (int)((millis() - item.lastReadTime) / 1000);
+
+    if ((int)item.type == 1) {
+      float v1 = readDevU16(item, 32016) / 10.0f, v2 = readDevU16(item, 32018) / 10.0f;
+      float c1 = (int16_t)readDevU16(item, 32017) / 100.0f, c2 = (int16_t)readDevU16(item, 32019) / 100.0f;
+      obj["model"] = readDevString(item, 30000, 15);
+      obj["u_pv1"] = v1; obj["i_pv1"] = c1; obj["p_dc1"] = v1 * c1;
+      obj["u_pv2"] = v2; obj["i_pv2"] = c2; obj["p_dc2"] = v2 * c2;
+
+      obj["p_dc"] = (int32_t)readDevU32(item, 32064); obj["p_ac"] = (int32_t)readDevU32(item, 32080);
+      obj["en_gen"] = readDevU32(item, 32106) / 100.0f; obj["en_day"] = readDevU32(item, 32114) / 100.0f;
+      obj["v_l1"] = readDevU16(item, 32066) / 10.0f; obj["v_l2"] = readDevU16(item, 32067) / 10.0f; obj["v_l3"] = readDevU16(item, 32068) / 10.0f;
+      obj["i_l1"] = (int32_t)readDevU32(item, 32072) / 1000.0f; obj["i_l2"] = (int32_t)readDevU32(item, 32074) / 1000.0f; obj["i_l3"] = (int32_t)readDevU32(item, 32076) / 1000.0f;
+      obj["temp"] = (int16_t)readDevU16(item, 32087) / 10.0f; obj["pf"] = (int16_t)readDevU16(item, 32084) / 1000.0f; obj["status_fw"] = readDevU16(item, 32089);
+      obj["tm_start"] = readDevU32(item, 32091); obj["tm_stop"] = readDevU32(item, 32093);
+
+    } else if ((int)item.type == 2) {
+      obj["mtr_p"] = (int32_t)readDevU32(item, 37113); obj["mtr_q"] = (int32_t)readDevU32(item, 37115); obj["mtr_hz"] = readDevU16(item, 37118) / 100.0f;
+      obj["mtr_p1"] = (int32_t)readDevU32(item, 37132); obj["mtr_p2"] = (int32_t)readDevU32(item, 37134); obj["mtr_p3"] = (int32_t)readDevU32(item, 37136);
+      obj["mtr_v1"] = readDevU16(item, 37101) / 10.0f; obj["mtr_v2"] = readDevU16(item, 37103) / 10.0f; obj["mtr_v3"] = readDevU16(item, 37105) / 10.0f;
+      obj["mtr_i1"] = (int32_t)readDevU32(item, 37107) / 100.0f; obj["mtr_i2"] = (int32_t)readDevU32(item, 37109) / 100.0f; obj["mtr_i3"] = (int32_t)readDevU32(item, 37111) / 100.0f;
+      obj["mtr_imp"] = readDevU32(item, 37119) / 100.0f; obj["mtr_exp"] = readDevU32(item, 37121) / 100.0f;
+
+    } else if ((int)item.type == 5) {
+      obj["bat_stat"] = readDevU16(item, 37000); obj["bat_soc"] = readDevU16(item, 37760) / 10.0f;
+      obj["bat_v"] = readDevU16(item, 37762) / 10.0f; obj["bat_i"] = (int16_t)readDevU16(item, 37763) / 10.0f;
+      obj["bat_p"] = (int32_t)readDevU32(item, 37765); obj["bat_t"] = (int16_t)readDevU16(item, 37752) / 10.0f;
+      obj["bat_ch_day"] = readDevU32(item, 37784) / 100.0f; obj["bat_dis_day"] = readDevU32(item, 37786) / 100.0f;
+    } }
+
 
 
 // 3. Zakładka "Status" i "INFO" - diagnostyka sieci i sprzętu

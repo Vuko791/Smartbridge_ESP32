@@ -41,6 +41,8 @@ static void handleRoot() {
   file.close();
 }
 
+
+
 // 2. Zakładka "Dane API" - pełne dane z falowników, obliczeń i rejestrów
 static void handleApiAll() {
   JsonDocument doc;

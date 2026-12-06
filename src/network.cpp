@@ -39,14 +39,17 @@ void initNetwork() {
     Serial.print("[WIFI] Polaczono! Adres IP: ");
     Serial.println(WiFi.localIP());
 
-    if (MDNS.begin(netConfig.mdnsName.c_str())) {
+  if (MDNS.begin(netConfig.mdnsName.c_str())) {
       Serial.printf("[mDNS] Dostepny pod adresem: http://%s.local\n", netConfig.mdnsName.c_str());
     }
 
-    configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", netConfig.ntpServer.c_str());
-    Serial.println("[NTP] Rozpoczeto synchronizacje czasu...");
+    configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", netConfig.ntpServer.c_str(), "tempus1.gum.gov.pl", "https://google.com");
+    struct tm timeinfo;
+    for (int i = 0; i < 25 && !getLocalTime(&timeinfo, 200); i++) { delay(10); }
+    Serial.println("[NTP] Synchronizacja czasu zakonczona.");
 
     ArduinoOTA.setHostname(netConfig.mdnsName.c_str());
+
     ArduinoOTA.onStart([]() {
       Serial.println("[OTA] Rozpoczeto aktualizacje po WiFi...");
     });

@@ -135,7 +135,7 @@ static void handleApiAll() {
     } else if ((int)item.type == 2) {
       obj["mtr_p"] = (int32_t)readDevU32(item, 37113); obj["mtr_q"] = (int32_t)readDevU32(item, 37115); obj["mtr_hz"] = readDevU16(item, 37118) / 100.0f;
       obj["mtr_p1"] = (int32_t)readDevU32(item, 37132); obj["mtr_p2"] = (int32_t)readDevU32(item, 37134); obj["mtr_p3"] = (int32_t)readDevU32(item, 37136);
-      obj["mtr_v1"] = readDevU16(item, 37101) / 10.0f; obj["mtr_v2"] = readDevU16(item, 37103) / 10.0f; obj["mtr_v3"] = readDevU16(item, 37105) / 10.0f;
+      obj["mtr_v1"] = readDevU32(item, 37101) / 10.0f; obj["mtr_v2"] = readDevU32(item, 37103) / 10.0f; obj["mtr_v3"] = readDevU32(item, 37105) / 10.0f;
       obj["mtr_i1"] = (int32_t)readDevU32(item, 37107) / 100.0f; obj["mtr_i2"] = (int32_t)readDevU32(item, 37109) / 100.0f; obj["mtr_i3"] = (int32_t)readDevU32(item, 37111) / 100.0f;
       obj["mtr_imp"] = readDevU32(item, 37119) / 100.0f; obj["mtr_exp"] = readDevU32(item, 37121) / 100.0f;
 

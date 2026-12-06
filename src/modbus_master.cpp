@@ -45,6 +45,9 @@ void assignDeviceBlocks(ModbusDevice &dev) {
     dev.blocks.push_back({37000, 25, 2000, {0}});
     dev.blocks.push_back({37760, 10, 2000, {0}});
   }
+  else if (dev.type == DEV_DTSU666_METER) {
+    dev.blocks.push_back({37100, 39, 2000, {0}});
+  }
 }
 
 void initModbusMaster() {
@@ -158,7 +161,7 @@ void handleModbusMaster() {
 
   ModbusDevice &dev = modbusDevices[currentDevIdx];
 
-  if (!dev.active || dev.blocks.empty()) {
+  if (!dev.active || dev.blocks.empty() || dev.type == DEV_DTSU666_METER) {
     currentBlockIdx = 0;
     currentDevIdx = (currentDevIdx + 1) % modbusDevices.size();
     return;
@@ -170,6 +173,13 @@ void handleModbusMaster() {
     lastGoodPoll = millis();
     dev.lastReadTime = lastGoodPoll;
     dev.errorCount = 0;
+    if (dev.type == DEV_SUN2000_INVERTER && dev.modbusID == 1 && blk.start == 37100) {
+      for (auto &m : modbusDevices) {
+        if (m.type == DEV_DTSU666_METER && m.active && !m.blocks.empty()) {
+          m.blocks[0] = blk; m.lastReadTime = lastGoodPoll; m.errorCount = 0;
+        }
+      }
+    }    
   } else {
     dev.errorCount++;
   }

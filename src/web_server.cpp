@@ -41,6 +41,32 @@ static void handleRoot() {
   file.close();
 }
 
+static uint16_t readDevU16(ModbusDevice &dev, uint16_t reg) {
+  for (size_t b = 0; b < dev.blocks.size(); b++) {
+    RegBlock &blk = dev.blocks.at(b);
+    if (reg >= blk.start && reg < blk.start + blk.len) {
+      return blk.data[reg - blk.start];
+    }
+  }
+  return 0;
+}
+
+static uint32_t readDevU32(ModbusDevice &dev, uint16_t reg) {
+  return ((uint32_t)readDevU16(dev, reg) << 16) | readDevU16(dev, reg + 1);
+}
+
+static String readDevString(ModbusDevice &dev, uint16_t startReg, uint8_t regCount) {
+  String res = "";
+  for (uint8_t i = 0; i < regCount; i++) {
+    uint16_t val = readDevU16(dev, startReg + i);
+    char c1 = (char)(val >> 8);
+    char c2 = (char)(val & 0xFF);
+    if (c1 >= 32 && c1 <= 126) res += c1;
+    if (c2 >= 32 && c2 <= 126) res += c2;
+  }
+  res.trim();
+  return res.length() > 0 ? res : "-";
+}
 
 
 // 2. Zakładka "Dane API" - pełne dane z falowników, obliczeń i rejestrów
@@ -78,18 +104,43 @@ static void handleApiAll() {
   calc["sd_batt_p"]    = calcData.sd_total_battery_power;
   calc["sd_active_p"]  = calcData.sd_total_active_power;
 
-  // Lista urządzeń i ich stan
+  // Lista urządzeń i ich stan + pełne parametry dla falowników
   JsonArray devs = doc["devices"].to<JsonArray>();
   for (size_t i = 0; i < modbusDevices.size(); i++) {
+    ModbusDevice &dev = modbusDevices.at(i);
     JsonObject d = devs.add<JsonObject>();
     d["index"]    = i + 1;
-    d["active"]   = modbusDevices.at(i).active;
-    d["type"]     = (int)modbusDevices.at(i).type;
-    d["id"]       = modbusDevices.at(i).modbusID;
-    d["name"]     = modbusDevices.at(i).name;
-    d["optCount"] = modbusDevices.at(i).optCount;
-    d["errors"]   = modbusDevices.at(i).errorCount;
-    d["last_age"] = (modbusDevices.at(i).lastReadTime == 0) ? -1 : (int)((millis() - modbusDevices.at(i).lastReadTime) / 1000);
+    d["active"]   = dev.active;
+    d["type"]     = (int)dev.type;
+    d["id"]       = dev.modbusID;
+    d["name"]     = dev.name;
+    d["optCount"] = dev.optCount;
+    d["errors"]   = dev.errorCount;
+    d["last_age"] = (dev.lastReadTime == 0) ? -1 : (int)((millis() - dev.lastReadTime) / 1000);
+
+    if (dev.type == DEV_SUN2000_INVERTER) {
+      float u_pv1 = readDevU16(dev, 32016) / 10.0f;
+      float u_pv2 = readDevU16(dev, 32018) / 10.0f;
+      float i_pv1 = (int16_t)readDevU16(dev, 32017) / 100.0f;
+      float i_pv2 = (int16_t)readDevU16(dev, 32019) / 100.0f;
+
+      d["model"]    = readDevString(dev, 30000, 15);
+      d["u_dc"]     = (u_pv1 + u_pv2) / 2.0f;
+      d["i_dc"]     = i_pv1 + i_pv2;
+      d["p_dc"]     = (int32_t)readDevU32(dev, 32064);
+      d["p_ac"]     = (int32_t)readDevU32(dev, 32080);
+      d["en_gen"]   = readDevU32(dev, 32106) / 100.0f;
+      d["en_day"]   = readDevU32(dev, 32114) / 100.0f;
+      d["v_l1"]     = readDevU16(dev, 32066) / 10.0f;
+      d["v_l2"]     = readDevU16(dev, 32067) / 10.0f;
+      d["v_l3"]     = readDevU16(dev, 32068) / 10.0f;
+      d["i_l1"]     = (int32_t)readDevU32(dev, 32072) / 1000.0f;
+      d["i_l2"]     = (int32_t)readDevU32(dev, 32074) / 1000.0f;
+      d["i_l3"]     = (int32_t)readDevU32(dev, 32076) / 1000.0f;
+      d["temp"]     = (int16_t)readDevU16(dev, 32087) / 10.0f;
+      d["pf"]       = (int16_t)readDevU16(dev, 32084) / 1000.0f;
+      d["status_fw"]= readDevU16(dev, 32089);
+    }
   }
 
   String out;

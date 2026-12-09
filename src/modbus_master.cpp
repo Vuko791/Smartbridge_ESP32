@@ -184,13 +184,15 @@ void handleModbusMaster() {
     dev.errorCount++;
   }
 
-  waitUntil = millis() + blk.pollIntervalMs;
-
-  currentBlockIdx++;
-  if (currentBlockIdx >= dev.blocks.size()) {
-    currentBlockIdx = 0;
-    currentDevIdx = (currentDevIdx + 1) % modbusDevices.size();
-  }
+    int activeDevs = 0;
+    for (const auto &d : modbusDevices) { if (d.active) activeDevs++; }
+    uint32_t interval = (activeDevs == 1 && dev.type == DEV_SDONGLE) ? 15000 : blk.pollIntervalMs;
+    waitUntil = millis() + interval;
+    currentBlockIdx++;
+    if (currentBlockIdx >= dev.blocks.size()) {
+      currentBlockIdx = 0;
+      currentDevIdx = (currentDevIdx + 1) % modbusDevices.size();
+    }
 }
 
 bool getCachedRegisters(uint8_t unitID, uint16_t reg, uint16_t* out, uint16_t qty) {

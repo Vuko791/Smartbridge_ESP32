@@ -15,13 +15,14 @@ void setup() {
   digitalWrite(PIN_LED_STATUS, LOW);
 
   loadDefaultConfig();
+  loadConfigFromFlash();
   initNetwork();
 
   struct tm timeinfo;
   for (int i = 0; i < 25 && !getLocalTime(&timeinfo, 200); i++) {
     delay(10);
   }
-  
+
   initWatchdog();
   initModbusMaster();
   initModbusSlave(502);

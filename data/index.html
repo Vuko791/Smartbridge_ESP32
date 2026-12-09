@@ -45,7 +45,7 @@
   <div class="sidebar">
     <div class="sidebar-header">SmartBridge ESP32</div>
     <div class="menu-item active" onclick="showPage('home', this)">Strona główna</div>
-    <a class="menu-item" href="/api/status" target="_blank">INFO ↗</a>
+    <a class="menu-item" href="/?kiosk=1" target="_blank">INFO ↗</a>
     <a class="menu-item" href="/api/all" target="_blank">Dane API ↗</a>
     
     <div class="menu-item" onclick="toggleSubmenu()">Pełna konfiguracja ▾</div>
@@ -66,11 +66,14 @@
 
     <!-- 1. STRONA GŁÓWNA -->
     <div id="page-home" class="page active-page">
-      <div style="text-align:right; font-size:13px; color:#555; margin-bottom:10px;">Czas systemowy (NTP): <b id="sysTime">-</b></div>
+      <div style="display:flex; justify-content:space-between; font-size:13px; color:#555; margin-bottom:10px;">
+        <a id="exitKiosk" href="/" style="display:none; color:#3498db; text-decoration:none; font-weight:bold;">← Pokaż menu</a>
+        <div style="margin-left:auto;">Czas systemowy (NTP): <b id="sysTime">-</b></div>
+      </div>
        <h3>Lista Falowników</h3>
 <table><thead><tr>
-<th>#</th><th>ID</th><th>Nazwa</th><th>Model</th><th>Odczyt</th><th>Status</th><th>StatusFW</th><th>P AC [W]</th>
-<th>P DC 1/2 [W]</th><th>En gen/day [kWh]</th><th>V/I DC1/2</th><th>V L1-L2-L3 [V]</th>
+<th>#</th><th>ID</th><th>Nazwa</th><th>Model</th><th>Odczyt</th><th>Status</th><th>StatusFW</th><th>P DC 1/2 [W]</th>
+<th>P AC [W]</th><th>En gen/day [kWh]</th><th>V/I DC1/2</th><th>V L1-L2-L3 [V]</th>
 <th>I L1-L2-L3 [A]</th><th>Start / Stop</th><th>Temp</th>
 </tr></thead><tbody id="invertersTable"></tbody></table>
 
@@ -88,7 +91,7 @@
         <tr>
           <th>Suma mocy DC (ID1 + ID2)</th>
           <th>Suma mocy czynnej AC</th>
-          <th>Licznik sieciowy (-eksport / +import)</th>
+          <th>Licznik sieciowy (+eksport / -import)</th>
         </tr>
         <tr>
           <td><b id="sumDc">0 W</b></td>
@@ -101,7 +104,9 @@
       <table>
         <thead>
           <tr>
-            <th>Total Input Power (37498)</th>
+            <th>Odczyt</th>
+            <th>Status</th>
+            <th>Total Input Power PV (37498)</th>
             <th>Load Power - Dom (37500)</th>
             <th>Grid Power - Sieć (37502)</th>
             <th>Battery Power - Magazyn (37504)</th>
@@ -110,6 +115,8 @@
         </thead>
         <tbody>
           <tr>
+            <td id="sdAge">-</td>
+            <td id="sdStatus">-</td>
             <td><b id="sdInputP">0 W</b></td>
             <td><b id="sdLoadP">0 W</b></td>
             <td><b id="sdGridP">0 W</b></td>

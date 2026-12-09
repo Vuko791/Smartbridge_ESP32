@@ -1,0 +1,60 @@
+# SmartBridge ESP32 (Huawei SUN2000 / SDongle / Luna2000)
+
+Zaawansowana bramka komunikacyjna (Modbus TCP Master/Slave) oraz lokalny serwer monitoringu WWW oparty na mikrokontrolerze **ESP32**. Urządzenie odpytuje falowniki fotowoltaiczne **Huawei SUN2000**, licznik energii **DTSU666-H**, moduł **SDongle** oraz magazyn energii **Luna2000**, buforuje odczytane rejestry i udostępnia je jednocześnie do 5 klientom zewnętrznym (np. Home Assistant, Node-RED, PLC) bez przeciążania SDongle.
+
+---
+
+## Główne funkcje
+
+* **Modbus TCP Master & Slave (Bufor/Cache):** Jedno połączenie z Huawei SDongle (ID 100) i udostępnianie danych do 5 niezależnych klientów po lokalnym porcie TCP 502.
+* **Pełny monitoring instalacji w czasie rzeczywistym (SPA WWW):**
+  * **Falowniki SUN2000:** moce czynne AC, moce osobno dla stringów PV1 i PV2, napięcia i prądy DC/AC (L1–L3), uzyski dzienne i całkowite, temperatury oraz godziny startu/stopu.
+  * **Magazyn energii Luna2000:** stan pracy, SOC [%], moc ładowania/rozładowania, napięcie, prąd, temperatura oraz dzienne bilanse energii.
+  * **Licznik sieciowy DTSU666-H:** odczyt bezpośredni przez falownik ID 1 (moce fazowe L1–L3, napięcia, prądy, moc bierna, import/eksport energii oraz częstotliwość sieci).
+  * **Bilans SDongle:** podgląd rejestrów 37498–37517 (produkcja, zużycie domu, sieć, bateria).
+* **Tryb pełnoekranowy (Kiosk / INFO):** Dedykowany widok bez paska nawigacji (`/?kiosk=1`) idealny na tablet lub ekran statusowy.
+* **Trwała konfiguracja w pamięci Flash (LittleFS):** Zapis ustawień sieciowych, adresów IP i listy urządzeń w `/config.json` oraz możliwość pobrania i przywrócenia kopii zapasowej JSON.
+* **Bezprzewodowe aktualizacje (OTA):** Obsługa wgrywania kodu (`firmware.bin`) oraz interfejsu WWW (`littlefs.bin`) po Wi-Fi lub z poziomu przeglądarki.
+* **Watchdog komunikacji i czas NTP:** Automatyczna synchronizacja zegara z serwerami NTP, historia restartów z ostatnich 30 dni oraz sprzętowy przycisk resetu (3 s – tryb AP, 10 s – ustawienia fabryczne).
+
+---
+
+## Sprzęt i środowisko
+
+* **Mikrokontroler:** ESP32 (`esp32dev` / ESP32-D0WD-V3)
+* **Środowisko programistyczne:** PlatformIO (Arduino Framework)
+* **Kluczowe biblioteki:** `ArduinoJson` (v7), `LittleFS`, `WebServer`, `ArduinoOTA`, `ESPmDNS`
+
+---
+
+## Mapa obsługiwanych rejestrów Modbus TCP
+
+| Urządzenie | Domyślne ID | Odczytywane bloki rejestrów | Uwagi |
+| :--- | :---: | :--- | :--- |
+| **SDongle Huawei** | `100` | `37498–37517` | Bilans mocy domu, sieci, PV i magazynu |
+| **Falownik 1 (Master)** | `1` | `30000`, `30070`, `32000`, `32016`, `32064`, `32090`, `37100` | Udostępnia również dane z licznika DTSU666-H |
+| **Falownik 2 (Slave)** | `2` | `30000`, `30070`, `32000`, `32016`, `32064`, `32090` | Pełne parametry pracy drugiego falownika |
+| **Licznik DTSU666-H** | `1` | `37100–37138` | Kopiowane automatycznie z bloków falownika ID 1 |
+| **Magazyn Luna2000** | `1` | `37000–37024`, `37760–37769` | Wymaga włączenia w konfiguracji urządzeń |
+
+---
+
+## Instalacja i pierwsze uruchomienie
+
+1. **Sklonuj repozytorium** i otwórz folder projektu w VS Code z rozszerzeniem **PlatformIO**.
+2. **Skonfiguruj dane Wi-Fi:** Utwórz plik `src/secrets.h` na podstawie szablonu (zdefiniuj `SECRET_WIFI_SSID` oraz `SECRET_WIFI_PASS`).
+3. **Wgraj oprogramowanie oraz system plików:**
+   * Wybierz środowisko `esp32dev_usb` (pierwsze wgranie po kablu) lub `esp32dev_ota` (kolejne aktualizacje po Wi-Fi).
+   * Uruchom zadanie **Upload** (wgrywa kod programu).
+   * Uruchom zadanie **Upload Filesystem Image** (wgrywa pliki `index.html` i `app.js` do pamięci LittleFS).
+4. **Logowanie do panelu WWW:**
+   * Otwórz w przeglądarce adres IP urządzenia (domyślnie `http://192.168.1.50` lub `http://smartbridge.local`).
+   * Domyślne dane logowania: użytkownik `admin`, hasło `admin` (zalecana zmiana w zakładce *Administracja*).
+
+---
+
+## Endpointy API
+
+* `GET /api/all` – pełne dane wszystkich urządzeń, obliczone sumy mocy oraz aktualna konfiguracja w formacie JSON (odświeżane co 5 s).
+* `GET /api/status` – diagnostyka systemu, czas NTP, siła sygnału Wi-Fi (RSSI), stan połączenia z SDongle oraz historia restartów.
+* `GET /api/backup` – pobranie pliku kopii zapasowej `config.json`.

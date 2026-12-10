@@ -5,11 +5,15 @@
 #include "modbus_slave.h"
 #include "watchdog.h"
 #include "calculations.h"
+#include "optimizers.h"
+
 #include <WebServer.h>
 #include <LittleFS.h>
 #include <ArduinoJson.h>
 #include <WiFi.h>
 #include <Update.h>
+
+
 
 static WebServer* server = nullptr;
 static uint32_t bootEpoch = 0;
@@ -145,6 +149,19 @@ static void handleApiAll() {
       obj["bat_p"] = (int32_t)readDevU32(item, 37765); obj["bat_t"] = (int16_t)readDevU16(item, 37752) / 10.0f;
       obj["bat_ch_day"] = readDevU32(item, 37784) / 100.0f; obj["bat_dis_day"] = readDevU32(item, 37786) / 100.0f;
     } 
+  }
+
+  JsonArray opts = doc["optimizers"].to<JsonArray>();
+  for (int i = 0; i < optCountFound; i++) {
+    JsonObject o = opts.add<JsonObject>();
+    o["addr"]   = optList[i].addr;
+    o["status"] = optList[i].status;
+    o["u_in"]   = optList[i].u_in / 10.0f;
+    o["u_out"]  = optList[i].u_out / 10.0f;
+    o["i_out"]  = optList[i].i_out / 100.0f;
+    o["power"]  = optList[i].power;
+    o["temp"]   = optList[i].temp / 10.0f;
+    o["energy"] = optList[i].energy / 1000.0f;
   }
 
   String out;

@@ -1,6 +1,7 @@
 #include "calculations.h"
 #include "modbus_master.h"
 #include "config.h"
+#include "optimizers.h"
 
 CalculatedData calcData;
 
@@ -76,6 +77,7 @@ void handleCalculations() {
 bool getVirtualRegisters(uint8_t unitID, uint16_t startReg, uint16_t *outBuf, uint16_t qty) {
   // Wirtualne rejestry udostępniamy np. pod ID 200 (od adresu 45000)
   if (unitID != 200) return false;
+  if (getOptimizerVirtualRegisters(startReg, outBuf, qty)) return true;
 
   for (uint16_t i = 0; i < qty; i++) {
     uint16_t reg = startReg + i;

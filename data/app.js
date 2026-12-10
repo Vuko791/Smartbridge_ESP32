@@ -52,7 +52,8 @@ let invRows = '', batRows = '', mtrRows = '';
     const fmtT = ts => ts > 86400 ? new Date(ts * 1000).toLocaleTimeString('pl-PL', {hour:'2-digit', minute:'2-digit'}) : '-';
     for (const d of data.devices) {
       if (!d.active) continue;
-      const st = d.last_age >= 0 && d.last_age < 90 ? '<b style="color:green">OK</b>' : '<b style="color:red">WAIT</b>';
+      const errTxt = d.errors > 0 ? ` <small style="color:orange">(${d.errors} err)</small>` : '';
+      const st = d.last_age >= 0 && d.last_age < 120 ? '<b style="color:green">OK</b>' : '<b style="color:red">WAIT</b>';
       const ageTxt = d.last_age < 0 ? '-' : `${d.last_age} s`;
       if (d.type === 1) invRows += `<tr><td>${d.index}</td><td>${d.id}</td><td><b>${d.name}</b></td><td>${d.model||'-'}</td><td>${ageTxt}</td><td>${st}</td><td>0x${(d.status_fw||0).toString(16)}</td><td>${f1(d.p_dc1)} / ${f1(d.p_dc2)}</td><td>${d.p_ac||0}</td><td>${f2(d.en_gen)} / ${f2(d.en_day)}</td><td>${f1(d.u_pv1)}V ${f2(d.i_pv1)}A / ${f1(d.u_pv2)}V ${f2(d.i_pv2)}A</td><td>${f1(d.v_l1)}/${f1(d.v_l2)}/${f1(d.v_l3)}</td><td>${f2(d.i_l1)}/${f2(d.i_l2)}/${f2(d.i_l3)}</td><td>${fmtT(d.tm_start)} / ${fmtT(d.tm_stop)}</td><td>${f1(d.temp)}°C</td></tr>`;
       if (d.type === 5) batRows += `<tr><td>${d.index}</td><td>${d.id}</td><td><b>${d.name}</b></td><td>${ageTxt}</td><td>${st}</td><td>${d.bat_stat||'-'}</td><td>${f1(d.bat_soc)}%</td><td>${d.bat_p||0} W</td><td>${f1(d.bat_v)} V</td><td>${f1(d.bat_i)} A</td><td>${f1(d.bat_t)}°C</td><td>${f2(d.bat_ch_day)} / ${f2(d.bat_dis_day)}</td></tr>`;
@@ -76,6 +77,17 @@ let invRows = '', batRows = '', mtrRows = '';
       document.getElementById('sdGridP').innerText = (c.sd_grid_p || 0) + ' W'; document.getElementById('sdBattP').innerText = (c.sd_batt_p || 0) + ' W';
       document.getElementById('sdActiveP').innerText = (c.sd_active_p || 0) + ' W';
     }
+
+    const optTbl = document.getElementById('optimizersTable');
+    if (optTbl && data.optimizers) {
+      let optRows = '';
+      data.optimizers.forEach((o, idx) => {
+        const oSt = o.status === 1 ? '<b style="color:green">Online</b>' : '<b style="color:gray">Offline</b>';
+        optRows += `<tr><td>${idx + 1}</td><td>${o.addr}</td><td>${oSt}</td><td>${f1(o.u_in)} V</td><td>${f1(o.u_out)} V</td><td>${f2(o.i_out)} A</td><td>${o.power} W</td><td>${f1(o.temp)} °C</td><td>${f2(o.energy)} kWh</td></tr>`;
+      });
+      optTbl.innerHTML = optRows || '<tr><td colspan="9">Brak aktywnych optymalizatorów</td></tr>';
+    }
+      
     const stRes = await fetch('/api/status');
     if (stRes.ok) {
       const stData = await stRes.json();

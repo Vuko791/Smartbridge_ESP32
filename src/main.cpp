@@ -6,6 +6,8 @@
 #include "watchdog.h"
 #include "calculations.h"
 #include "web_server.h"
+#include "optimizers.h"
+
 
 void setup() {
   Serial.begin(115200);
@@ -24,6 +26,7 @@ void setup() {
   }
 
   initWatchdog();
+  initOptimizers();
   initModbusMaster();
   initModbusSlave(502);
   initCalculations();

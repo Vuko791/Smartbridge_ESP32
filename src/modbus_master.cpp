@@ -1,6 +1,8 @@
 #include "modbus_master.h"
 #include <WiFi.h>
 #include "config.h"
+ #include "optimizers.h"
+
 
 IPAddress sdongleIP(192, 168, 1, 138);
 const uint16_t sdPort = 502;
@@ -26,27 +28,27 @@ void assignDeviceBlocks(ModbusDevice &dev) {
   else if (dev.type == DEV_SUN2000_INVERTER) {
     dev.blocks.push_back({30000, 36, 1000,  {0}});
     dev.blocks.push_back({30070, 13, 1000,  {0}});
-    dev.blocks.push_back({32000, 11, 3000, {0}});
-    dev.blocks.push_back({32016, 8,  2000,  {0}});
-    dev.blocks.push_back({32064, 25, 2000,  {0}});
-    dev.blocks.push_back({32090, 26, 2000,  {0}});
+    dev.blocks.push_back({32000, 11, 1000, {0}});
+    dev.blocks.push_back({32016, 8,  1000,  {0}});
+    dev.blocks.push_back({32064, 25, 1000,  {0}});
+    dev.blocks.push_back({32090, 26, 1000,  {0}});
 
     if (dev.modbusID == 1) {
-      dev.blocks.push_back({37100, 39, 2000,  {0}});
-      dev.blocks.push_back({40000, 2,  3000, {0}});
-      dev.blocks.push_back({40126, 2,  2000,  {0}});
-      dev.blocks.push_back({47415, 1,  2000,  {0}});
-      dev.blocks.push_back({47416, 2,  2000,  {0}});
+      dev.blocks.push_back({37100, 39, 1000,  {0}});
+      dev.blocks.push_back({40000, 2,  1000, {0}});
+      dev.blocks.push_back({40126, 2,  1000,  {0}});
+      dev.blocks.push_back({47415, 1,  1000,  {0}});
+      dev.blocks.push_back({47416, 2,  1000,  {0}});
     } else {
-      dev.blocks.push_back({40000, 2,  5000, {0}});
+      dev.blocks.push_back({40000, 2,  1000, {0}});
     }
   }
   else if (dev.type == DEV_LUNA2000) {
-    dev.blocks.push_back({37000, 25, 2000, {0}});
-    dev.blocks.push_back({37760, 10, 2000, {0}});
+    dev.blocks.push_back({37000, 25, 1000, {0}});
+    dev.blocks.push_back({37760, 10, 1000, {0}});
   }
   else if (dev.type == DEV_DTSU666_METER) {
-    dev.blocks.push_back({37100, 39, 2000, {0}});
+    dev.blocks.push_back({37100, 39, 1000, {0}});
   }
 }
 
@@ -130,6 +132,10 @@ static bool readBlock(RegBlock &b, uint8_t unitID) {
       }
       delay(1);
     }
+      if (idx >= 9 && resp[7] == 0x83) {
+      Serial.printf("[MODBUS] Blad wyjatku Modbus (ID:%u Reg:%u Kod:0x%02X)\n", unitID, b.start, resp[8]);
+      return false;
+    }
 
     if (idx < 9) {
       delay(50);
@@ -161,6 +167,17 @@ void handleModbusMaster() {
 
   ModbusDevice &dev = modbusDevices[currentDevIdx];
 
+    if (dev.active && dev.type == DEV_OPTIMIZER) {
+    if (lastOptPollTime == 0 || millis() - lastOptPollTime >= 300000) {
+      if (pollOptimizersFromInverter(dev.modbusID)) { dev.lastReadTime = millis(); dev.errorCount = 0; }
+      else { dev.errorCount++; }
+      waitUntil = millis() + 2000;
+    }
+    currentBlockIdx = 0;
+    currentDevIdx = (currentDevIdx + 1) % modbusDevices.size();
+    return;
+  }
+  
   if (!dev.active || dev.blocks.empty() || dev.type == DEV_DTSU666_METER) {
     currentBlockIdx = 0;
     currentDevIdx = (currentDevIdx + 1) % modbusDevices.size();
@@ -171,8 +188,6 @@ void handleModbusMaster() {
 
   if (readBlock(blk, dev.modbusID)) {
     lastGoodPoll = millis();
-    dev.lastReadTime = lastGoodPoll;
-    dev.errorCount = 0;
     if (dev.type == DEV_SUN2000_INVERTER && dev.modbusID == 1 && blk.start == 37100) {
       for (auto &m : modbusDevices) {
         if (m.type == DEV_DTSU666_METER && m.active && !m.blocks.empty()) {
@@ -186,13 +201,18 @@ void handleModbusMaster() {
 
     int activeDevs = 0;
     for (const auto &d : modbusDevices) { if (d.active) activeDevs++; }
-    uint32_t interval = (activeDevs == 1 && dev.type == DEV_SDONGLE) ? 15000 : blk.pollIntervalMs;
+    uint32_t interval = (dev.errorCount > 0) ? 3000 : ((activeDevs == 1 && dev.type == DEV_SDONGLE) ? 15000 : blk.pollIntervalMs);
     waitUntil = millis() + interval;
-    currentBlockIdx++;
-    if (currentBlockIdx >= dev.blocks.size()) {
-      currentBlockIdx = 0;
-      currentDevIdx = (currentDevIdx + 1) % modbusDevices.size();
+  currentBlockIdx++;
+  if (currentBlockIdx >= dev.blocks.size()) {
+    if (dev.errorCount == 0) {
+      dev.lastReadTime = millis();
+    } else {
+      dev.errorCount = 0;
     }
+    currentBlockIdx = 0;
+    currentDevIdx = (currentDevIdx + 1) % modbusDevices.size();
+  }
 }
 
 bool getCachedRegisters(uint8_t unitID, uint16_t reg, uint16_t* out, uint16_t qty) {

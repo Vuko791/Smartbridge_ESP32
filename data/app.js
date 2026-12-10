@@ -52,7 +52,7 @@ let invRows = '', batRows = '', mtrRows = '';
     const fmtT = ts => ts > 86400 ? new Date(ts * 1000).toLocaleTimeString('pl-PL', {hour:'2-digit', minute:'2-digit'}) : '-';
     for (const d of data.devices) {
       if (!d.active) continue;
-      const st = d.last_age >= 0 && d.last_age < 30 ? '<b style="color:green">OK</b>' : '<b style="color:red">WAIT</b>';
+      const st = d.last_age >= 0 && d.last_age < 90 ? '<b style="color:green">OK</b>' : '<b style="color:red">WAIT</b>';
       const ageTxt = d.last_age < 0 ? '-' : `${d.last_age} s`;
       if (d.type === 1) invRows += `<tr><td>${d.index}</td><td>${d.id}</td><td><b>${d.name}</b></td><td>${d.model||'-'}</td><td>${ageTxt}</td><td>${st}</td><td>0x${(d.status_fw||0).toString(16)}</td><td>${f1(d.p_dc1)} / ${f1(d.p_dc2)}</td><td>${d.p_ac||0}</td><td>${f2(d.en_gen)} / ${f2(d.en_day)}</td><td>${f1(d.u_pv1)}V ${f2(d.i_pv1)}A / ${f1(d.u_pv2)}V ${f2(d.i_pv2)}A</td><td>${f1(d.v_l1)}/${f1(d.v_l2)}/${f1(d.v_l3)}</td><td>${f2(d.i_l1)}/${f2(d.i_l2)}/${f2(d.i_l3)}</td><td>${fmtT(d.tm_start)} / ${fmtT(d.tm_stop)}</td><td>${f1(d.temp)}°C</td></tr>`;
       if (d.type === 5) batRows += `<tr><td>${d.index}</td><td>${d.id}</td><td><b>${d.name}</b></td><td>${ageTxt}</td><td>${st}</td><td>${d.bat_stat||'-'}</td><td>${f1(d.bat_soc)}%</td><td>${d.bat_p||0} W</td><td>${f1(d.bat_v)} V</td><td>${f1(d.bat_i)} A</td><td>${f1(d.bat_t)}°C</td><td>${f2(d.bat_ch_day)} / ${f2(d.bat_dis_day)}</td></tr>`;

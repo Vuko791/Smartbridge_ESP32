@@ -79,6 +79,15 @@ let invRows = '', batRows = '', mtrRows = '';
     }
 
     const optTbl = document.getElementById('optimizersTable');
+        const optInfo = document.getElementById('optPollInfo');
+        if (optInfo) {
+            if (data.opt_age_s >= 0 && data.opt_time) {
+                const invTxt = (data.opt_inv_time && data.opt_inv_time !== '-') ? ` | Pomiar falownika: ${data.opt_inv_time}` : '';
+                optInfo.innerText = `(Odczyt ESP32: ${data.opt_time} [${data.opt_age_s} s temu]${invTxt})`;
+            } else {
+                optInfo.innerText = '(Oczekiwanie na odczyt...)';
+            }
+        }
     if (optTbl && data.optimizers) {
       let optRows = '';
       data.optimizers.forEach((o, idx) => {

@@ -17,6 +17,7 @@ struct OptimizerData {
 extern OptimizerData optList[MAX_OPTIMIZERS];
 extern uint8_t optCountFound;
 extern uint32_t lastOptPollTime;
+extern uint32_t lastOptInverterTime;
 
 void initOptimizers();
 bool pollOptimizersFromInverter(uint8_t invID);

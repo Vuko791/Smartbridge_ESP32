@@ -7,6 +7,7 @@ extern WiFiClient sdClient; // Używamy głównego gniazda TCP z modbus_master.c
 OptimizerData optList[MAX_OPTIMIZERS];
 uint8_t optCountFound = 0;
 uint32_t lastOptPollTime = 0;
+uint32_t lastOptInverterTime = 0;
 
 void initOptimizers() {
     memset(optList, 0, sizeof(optList));
@@ -127,6 +128,8 @@ bool pollOptimizersFromInverter(uint8_t invID) {
 
     optCountFound = count;
     lastOptPollTime = millis();
+    lastOptInverterTime = ((uint32_t)rawFile[15] << 24) | ((uint32_t)rawFile[14] << 16) | ((uint32_t)rawFile[13] << 8) | rawFile[12];
+
   return true;
 }
 

@@ -152,6 +152,25 @@ static void handleApiAll() {
   }
 
   JsonArray opts = doc["optimizers"].to<JsonArray>();
+    doc["opt_age_s"] = (lastOptPollTime == 0) ? -1 : (int)((millis() - lastOptPollTime) / 1000);
+    if (lastOptPollTime > 0) {
+        time_t pollEpoch = time(nullptr) - ((millis() - lastOptPollTime) / 1000);
+        struct tm *ptm = localtime(&pollEpoch);
+        char tBuf[16];
+        snprintf(tBuf, sizeof(tBuf), "%02d:%02d:%02d", ptm->tm_hour, ptm->tm_min, ptm->tm_sec);
+        doc["opt_time"] = String(tBuf);
+    } else {
+        doc["opt_time"] = "-";
+    }
+    if (lastOptInverterTime > 86400) {
+        time_t invEpoch = (time_t)lastOptInverterTime;
+        struct tm *itm = gmtime(&invEpoch);
+        char iBuf[16];
+        snprintf(iBuf, sizeof(iBuf), "%02d:%02d:%02d", itm->tm_hour, itm->tm_min, itm->tm_sec);
+        doc["opt_inv_time"] = String(iBuf);
+    } else {
+        doc["opt_inv_time"] = "-";
+    }
   for (int i = 0; i < optCountFound; i++) {
     JsonObject o = opts.add<JsonObject>();
     o["addr"]   = optList[i].addr;

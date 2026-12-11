@@ -77,12 +77,8 @@
 <th>I L1-L2-L3 [A]</th><th>Start / Stop</th><th>Temp</th>
 </tr></thead><tbody id="invertersTable"></tbody></table>
 
-<h3>Lista Magazynów Energii (Luna2000)</h3>
-<table><thead><tr><th>#</th><th>ID</th><th>Nazwa</th><th>Odczyt</th><th>Status</th><th>Stan</th><th>SOC [%]</th><th>Moc [W]</th><th>U [V]</th><th>I [A]</th><th>Temp</th><th>Ład/Rozł [kWh]</th></tr></thead>
-<tbody id="batteriesTable"></tbody></table>
-
 <h3>Lista Liczników RS485 (DTSU666-H)</h3>
-<table><thead><tr><th>#</th><th>ID</th><th>Nazwa</th><th>Odczyt</th><th>Status</th><th>P [W]</th><th>P L1-L2-L3</th><th>V L1-L2-L3</th><th>I L1-L2-L3</th><th>Q [var]</th><th>Imp/Exp [kWh]</th><th>Hz</th></tr></thead>
+<table><thead><tr><th>#</th><th>ID</th><th>Nazwa</th><th>Odczyt</th><th>Status</th><th>P [W] -imp / +exp</th><th>P [W] L1-L2-L3</th><th>U [V] L1-L2-L3</th><th>I [A] L1-L2-L3</th><th>Qc [var]</th><th>Imp/Exp [kWh]</th><th>Hz</th></tr></thead>
 <tbody id="metersTable"></tbody></table>
 
 
@@ -126,15 +122,19 @@
         </tbody>
       </table>
 
-      <h3>Lista Optymalizatorów PV</h3>
-      <table>
+          <h3>Lista Optymalizatorów PV <small id="optPollInfo" style="font-weight:normal; color:#555; font-size:13px;"></small></h3>
+         <table>
         <thead>
-          <tr><th>#</th><th>Adres</th><th>Status</th><th>U wej [V]</th><th>U wyj [V]</th><th>I wyj [A]</th><th>Moc [W]</th><th>Temp [°C]</th><th>Energia [kWh]</th></tr>
+          <tr><th>#</th><th>Adres MBUS</th><th>Status</th><th>U wej [V]</th><th>U wyj [V]</th><th>I wyj [A]</th><th>Moc [W]</th><th>Temp [°C]</th><th>Energia Total [kWh]</th></tr>
         </thead>
         <tbody id="optimizersTable">
           <tr><td colspan="9">Brak danych z optymalizatorów (oczekuje na odczyt)</td></tr>
         </tbody>
       </table>
+
+      <h3>Lista Magazynów Energii (Luna2000)</h3>
+<table><thead><tr><th>#</th><th>ID</th><th>Nazwa</th><th>Odczyt</th><th>Status</th><th>Stan</th><th>SOC [%]</th><th>Moc [W]</th><th>U [V]</th><th>I [A]</th><th>Temp</th><th>Ład/Rozł [kWh]</th></tr></thead>
+<tbody id="batteriesTable"></tbody></table>
 
       <h3>Lista zarejestrowanych czujników DS18B20</h3>
       <table>

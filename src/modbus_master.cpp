@@ -1,8 +1,8 @@
 #include "modbus_master.h"
 #include <WiFi.h>
 #include "config.h"
- #include "optimizers.h"
-
+#include "optimizers.h"
+#include "calculations.h"
 
 IPAddress sdongleIP(192, 168, 1, 138);
 const uint16_t sdPort = 502;
@@ -60,7 +60,7 @@ void initModbusMaster() {
   ModbusDevice d3 = {false, DEV_NONE,             3,   "FV nr.3",           0, 0, 0, {}};
   ModbusDevice d4 = {true, DEV_DTSU666_METER,     1,   "DTSU666-H",    0, 0, 0, {}};
   ModbusDevice d5 = {true,  DEV_SDONGLE,          100, "SDongle",       0, 0, 0, {}};
-  ModbusDevice d6 = {false, DEV_OPTIMIZER,        1,   "Optymalizatory",       10, 0, 0, {}};
+  ModbusDevice d6 = {true, DEV_OPTIMIZER,         2,   "Optymalizatory",       6, 0, 0, {}};
   ModbusDevice d7 = {false, DEV_LUNA2000,         1,   "Luna2000",     0, 0, 0, {}};
 
   modbusDevices = {d1, d2, d3, d4, d5, d6, d7};
@@ -168,11 +168,12 @@ void handleModbusMaster() {
   ModbusDevice &dev = modbusDevices[currentDevIdx];
 
     if (dev.active && dev.type == DEV_OPTIMIZER) {
-    if (lastOptPollTime == 0 || millis() - lastOptPollTime >= 300000) {
-      if (pollOptimizersFromInverter(dev.modbusID)) { dev.lastReadTime = millis(); dev.errorCount = 0; }
-      else { dev.errorCount++; }
-      waitUntil = millis() + 2000;
-    }
+        float invPower = (dev.modbusID == 1) ? calcData.id1_power_dc : calcData.id2_power_dc;
+        if (invPower > 0.0f && (lastOptPollTime == 0 || millis() - lastOptPollTime >= 300000)) {
+            if (pollOptimizersFromInverter(dev.modbusID)) { dev.lastReadTime = millis(); dev.errorCount = 0; }
+            else { dev.errorCount++; }
+            waitUntil = millis() + 2000;
+        }
     currentBlockIdx = 0;
     currentDevIdx = (currentDevIdx + 1) % modbusDevices.size();
     return;

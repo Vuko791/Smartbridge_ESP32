@@ -12,16 +12,17 @@ void initOptimizers() {
   optCountFound = 0;
 }
 
+static uint16_t optTransId = 10;
+
 static int sendFileReq(uint8_t unitID, uint8_t subFunc, uint8_t fileID, uint16_t frameNo, uint8_t *buf) {
-  uint8_t req[15];
-  int reqLen = 0;
-  if (subFunc == 0x05) { // Start File Read (długość MBAP = 7)
-    uint8_t tmp[13] = {0, 9, 0, 0, 0, 7, unitID, 0x41, 0x05, 0x01, fileID, 0, 0};
-    memcpy(req, tmp, 11); reqLen = 11;
-  } else { // Read File Frame (subFunc == 0x06, długość MBAP = 9)
-    uint8_t tmp[13] = {0, 9, 0, 0, 0, 9, unitID, 0x41, 0x06, 0x03, fileID, (uint8_t)(frameNo >> 8), (uint8_t)(frameNo & 0xFF)};
-    memcpy(req, tmp, 13); reqLen = 13;
-  }
+  optTransId++;
+  uint8_t req[13] = {
+    (uint8_t)(optTransId >> 8), (uint8_t)(optTransId & 0xFF), 0, 0, 0,
+    (uint8_t)(subFunc == 0x05 ? 7 : 9), unitID, 0x41, subFunc,
+    (uint8_t)(subFunc == 0x05 ? 1 : 3), fileID,
+    (uint8_t)(frameNo >> 8), (uint8_t)(frameNo & 0xFF)
+  };
+  int reqLen = (subFunc == 0x05) ? 11 : 13;
   while (sdClient.available()) sdClient.read();
   sdClient.write(req, reqLen);
   uint32_t t0 = millis();
@@ -56,13 +57,13 @@ bool pollOptimizersFromInverter(uint8_t invID) {
     return false;
   }
 
-  uint8_t dataFileID = rx[10];
-  Serial.printf("[OPT] StartOK len:%d hex:", len);
+  uint8_t dataFileID = fileID; // Używamy tego samego ID (0x45), które otworzyło sesję w StartFile
+  Serial.printf("[OPT] StartOK(0x%02X) len:%d hex:", dataFileID, len);
   for (int i = 0; i < len && i < 20; i++) Serial.printf(" %02X", rx[i]);
   Serial.println();
-  delay(1500);
+  delay(1000);
 
-  uint32_t totalBytes = ((uint32_t)rx[14] << 8) | rx[15];
+  uint32_t totalBytes = ((uint32_t)rx[15] << 8) | rx[14]; // Rozmiar w Little-Endian (0x00F6 = 246 B)
   if (totalBytes == 0 || totalBytes > sizeof(rawFile)) totalBytes = 600;
 
   uint32_t copied = 0;

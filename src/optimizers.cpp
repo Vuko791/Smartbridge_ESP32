@@ -26,7 +26,7 @@ static int sendFileReq(uint8_t unitID, uint8_t subFunc, uint8_t fileID, uint16_t
   sdClient.write(req, reqLen);
   uint32_t t0 = millis();
   int idx = 0;
-  while (millis() - t0 < 4000) {
+  while (millis() - t0 < 8000) {
     yield();
     while (sdClient.available() && idx < 260) buf[idx++] = sdClient.read();
     if (idx >= 9 && idx >= (6 + ((buf[4] << 8) | buf[5]))) return idx;
@@ -37,33 +37,62 @@ static int sendFileReq(uint8_t unitID, uint8_t subFunc, uint8_t fileID, uint16_t
 
 // Wysyłanie żądania pliku 0x41 i odbiór paczek binarnych
 bool pollOptimizersFromInverter(uint8_t invID) {
-  if (!sdClient.connected()) return false;
+  if (!sdClient.connected()) {
+    Serial.println("[OPT] Blad: Brak polaczenia TCP z SDongle");
+    return false;
+  }
   uint8_t rx[260], rawFile[1200];
-  delay(1000);
+  delay(1500);
+
   uint8_t fileID = 0x44;
   int len = sendFileReq(invID, 0x05, fileID, 0, rx);
-  if (len < 16 || rx[7] != 0x41) return false;
+  if (len < 16 || rx[7] != 0x41) {
+    delay(2000);
+    fileID = 0x45;
+    len = sendFileReq(invID, 0x05, fileID, 0, rx);
+  }
+  if (len < 16 || rx[7] != 0x41) {
+    Serial.printf("[OPT] Blad StartFile ID:%u len:%d hex7:0x%02X hex8:0x%02X\n", invID, len, len > 7 ? rx[7] : 0, len > 8 ? rx[8] : 0);
+    return false;
+  }
 
-  // W odpowiedzi Huawei [0A 44 00 0B 13 0C F6 00 00 FF FF] rozmiar pliku (190 bajtów = 0x00BE) lub liczba rekordów
+  uint8_t dataFileID = rx[10];
+  Serial.printf("[OPT] StartOK len:%d hex:", len);
+  for (int i = 0; i < len && i < 20; i++) Serial.printf(" %02X", rx[i]);
+  Serial.println();
+  delay(1500);
+
   uint32_t totalBytes = ((uint32_t)rx[14] << 8) | rx[15];
-  if (totalBytes == 0 || totalBytes > sizeof(rawFile)) totalBytes = 600; // Zabezpieczenie: pobieraj aż do ostatniej ramki
+  if (totalBytes == 0 || totalBytes > sizeof(rawFile)) totalBytes = 600;
 
   uint32_t copied = 0;
   uint16_t frame = 0;
   while (copied < totalBytes) {
-    len = sendFileReq(invID, 0x06, fileID, frame++, rx);
-    if (len <= 14 || rx[7] != 0x41) break; // Koniec pliku (brak kolejnych ramek)
+    len = sendFileReq(invID, 0x06, dataFileID, frame++, rx);
+    if (frame == 1) {
+      Serial.printf("[OPT] Frame0 (file 0x%02X) len:%d hex:", dataFileID, len);
+      for (int i = 0; i < len && i < 25; i++) Serial.printf(" %02X", rx[i]);
+      Serial.println();
+    }
+    if (len <= 14 || rx[7] != 0x41) break;
+
     int chunk = len - 14;
     if (copied + chunk > sizeof(rawFile)) chunk = sizeof(rawFile) - copied;
     memcpy(&rawFile[copied], &rx[14], chunk);
     copied += chunk;
-    if (chunk < 200) break; // Ostatnia, niepełna ramka oznacza koniec pliku
+    if (chunk < 200) break;
     delay(200);
   }
   Serial.printf("[OPT] Pobrano bajtow: %u (ramek: %u)\n", copied, frame);
-  if (copied < 26) return false;
+  if (copied < 26) {
+    Serial.printf("[OPT] Blad: Za malo danych w pliku (%u bajtow)\n", copied);
+    return false;
+  }
 
-  // Dekodowanie nagłówka pliku (6 bajtów) + rekordy po 20 bajtów na optymalizator
+  Serial.print("[OPT] RAW 30B:");
+  for (uint32_t i = 0; i < copied && i < 30; i++) Serial.printf(" %02X", rawFile[i]);
+  Serial.println();
+
   int count = (copied - 6) / 20;
   if (count > MAX_OPTIMIZERS) count = MAX_OPTIMIZERS;
   for (int i = 0; i < count; i++) {

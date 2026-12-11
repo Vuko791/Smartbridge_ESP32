@@ -195,6 +195,7 @@ static void handleApiStatus() {
   doc["last_client_ip"]   = lastModbusClientIP.toString();
   doc["last_client_id"]   = lastClientID;
   doc["last_client_reg"]  = lastClientReg;
+  doc["last_client_qty"]  = lastClientQty;
   doc["restart_history"]  = getRestartHistory();
 
   // Status połączenia z SDongle

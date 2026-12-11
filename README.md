@@ -1,6 +1,6 @@
 # SmartBridge ESP32 (Huawei SUN2000 / SDongle / Luna2000)
 
-Zaawansowana bramka komunikacyjna (Modbus TCP Master/Slave) oraz lokalny serwer monitoringu WWW oparty na mikrokontrolerze **ESP32**. Urządzenie odpytuje falowniki fotowoltaiczne **Huawei SUN2000**, licznik energii **DTSU666-H**, moduł **SDongle** oraz magazyn energii **Luna2000**, buforuje odczytane rejestry i udostępnia je jednocześnie do 5 klientom zewnętrznym (np. Home Assistant, Node-RED, PLC) bez przeciążania SDongle.
+Zaawansowana bramka komunikacyjna (Modbus TCP Master/Slave) oraz lokalny serwer monitoringu WWW oparty na mikrokontrolerze **ESP32**. Urządzenie odpytuje falowniki fotowoltaiczne **Huawei SUN2000**, licznik energii **DTSU666-H**, moduł **SDongle** oraz magazyn energii **Luna2000**, buforuje odczytane rejestry i udostępnia je jednocześnie do 5 klientom zewnętrznym (np. Home Assistant, Node-RED, PLC, PVTerminal) bez przeciążania SDongle.
 
 ---
 

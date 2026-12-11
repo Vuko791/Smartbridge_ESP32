@@ -12,7 +12,7 @@ Zaawansowana bramka komunikacyjna (Modbus TCP Master/Slave) oraz lokalny serwer 
   * **Magazyn energii Luna2000:** stan pracy, SOC [%], moc ładowania/rozładowania, napięcie, prąd, temperatura oraz dzienne bilanse energii.
   * **Licznik sieciowy DTSU666-H:** odczyt bezpośredni przez falownik ID 1 (moce fazowe L1–L3, napięcia, prądy, moc bierna, import/eksport energii oraz częstotliwość sieci).
   * **Bilans SDongle:** podgląd rejestrów 37498–37517 (produkcja, zużycie domu, sieć, bateria).
-  * **Optymalizatory mocy PV (SUN2000-450W-P / 600W-P): bezpośredni odczyt binarnego pliku historii (0x41 / 0x44, format V101) z falownika co 5 minut z automatyczną pauzą nocną, prezentacja napięć wejściowych/wyjściowych, prądu, mocy, temperatury i energii całkowitej na stronie WWW (wraz z czasem odczytu ESP32 i czasem pomiaru falownika) oraz mapowanie pod wirtualne rejestry Modbus TCP (50000+).
+  * **Optymalizatory mocy PV (SUN2000-450W-P / 600W-P):** bezpośredni odczyt binarnego pliku historii (0x41 / 0x44, format V101) z falownika co 5 minut z automatyczną pauzą nocną, prezentacja napięć wejściowych/wyjściowych, prądu, mocy, temperatury i energii całkowitej na stronie WWW (wraz z czasem odczytu ESP32 i czasem pomiaru falownika) oraz mapowanie pod wirtualne rejestry Modbus TCP (50000+).
 
 * **Tryb pełnoekranowy (Kiosk / INFO):** Dedykowany widok bez paska nawigacji (`/?kiosk=1`) idealny na tablet lub ekran statusowy.
 * **Trwała konfiguracja w pamięci Flash (LittleFS):** Zapis ustawień sieciowych, adresów IP i listy urządzeń w `/config.json` oraz możliwość pobrania i przywrócenia kopii zapasowej JSON.
@@ -31,7 +31,7 @@ Zaawansowana bramka komunikacyjna (Modbus TCP Master/Slave) oraz lokalny serwer 
 
 ## Mapa obsługiwanych rejestrów Modbus TCP
 
-| Urządzenie | Domyślne ID | Odczytywane bloki rejestrów | Uwagi |
+| Urządzenie | Domyślne ID Slave | Odczytywane bloki rejestrów | Uwagi |
 | :--- | :---: | :--- | :--- |
 | **SDongle Huawei** | `100` | `37498–37517` | Bilans mocy domu, sieci, PV i magazynu |
 | **Falownik 1 (Master)** | `1` | `30000`, `30070`, `32000`, `32016`, `32064`, `32090`, `37100` | Udostępnia również dane z licznika DTSU666-H |

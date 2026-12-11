@@ -1,5 +1,6 @@
 #include "optimizers.h"
 #include <WiFi.h>
+#include <esp_task_wdt.h>
 
 extern WiFiClient sdClient; // Używamy głównego gniazda TCP z modbus_master.cpp
 
@@ -27,11 +28,12 @@ static int sendFileReq(uint8_t unitID, uint8_t subFunc, uint8_t fileID, uint16_t
   sdClient.write(req, reqLen);
   uint32_t t0 = millis();
   int idx = 0;
-  while (millis() - t0 < 8000) {
-    yield();
-    while (sdClient.available() && idx < 260) buf[idx++] = sdClient.read();
-    if (idx >= 9 && idx >= (6 + ((buf[4] << 8) | buf[5]))) return idx;
-    delay(2);
+    while (millis() - t0 < 5000) {
+        esp_task_wdt_reset();
+        yield();
+        while (sdClient.available() && idx < 260) buf[idx++] = sdClient.read();
+        if (idx >= 9 && idx >= (6 + ((buf[4] << 8) | buf[5]))) return idx;
+        delay(2);
   }
   return -1;
 }
@@ -45,41 +47,49 @@ bool pollOptimizersFromInverter(uint8_t invID) {
   uint8_t rx[260], rawFile[1200];
   delay(1500);
 
-  uint8_t fileID = 0x44;
-  int len = sendFileReq(invID, 0x05, fileID, 0, rx);
-  if (len < 16 || rx[7] != 0x41) {
-    delay(2000);
-    fileID = 0x45;
-    len = sendFileReq(invID, 0x05, fileID, 0, rx);
-  }
-  if (len < 16 || rx[7] != 0x41) {
-    Serial.printf("[OPT] Blad StartFile ID:%u len:%d hex7:0x%02X hex8:0x%02X\n", invID, len, len > 7 ? rx[7] : 0, len > 8 ? rx[8] : 0);
-    return false;
-  }
+    uint8_t dataFileID = 0x44;
+    int len = -1;
+    for (int attempt = 1; attempt <= 3; attempt++) {
+        len = sendFileReq(invID, 0x05, dataFileID, 0, rx);
+        if (len >= 17 && rx[7] == 0x41) break;
+        Serial.printf("[OPT] Proba %d/3 nieudana (len:%d), ponawiam...\n", attempt, len);
+        delay(2000);
+    }
 
-  uint8_t dataFileID = fileID; // Używamy tego samego ID (0x45), które otworzyło sesję w StartFile
-  Serial.printf("[OPT] StartOK(0x%02X) len:%d hex:", dataFileID, len);
-  for (int i = 0; i < len && i < 20; i++) Serial.printf(" %02X", rx[i]);
-  Serial.println();
-  delay(1000);
+    if (len < 17 || rx[7] != 0x41) {
+        Serial.printf("[OPT] Blad StartFile ID:%u len:%d hex7:0x%02X hex8:0x%02X\n", invID, len, len > 7 ? rx[7] : 0, len > 8 ? rx[8] : 0);
+        return false;
+    }
 
-  uint32_t totalBytes = ((uint32_t)rx[15] << 8) | rx[14]; // Rozmiar w Little-Endian (0x00F6 = 246 B)
-  if (totalBytes == 0 || totalBytes > sizeof(rawFile)) totalBytes = 600;
+    Serial.printf("[OPT] StartOK(0x%02X) len:%d hex:", dataFileID, len);
+    for (int i = 0; i < len && i < 20; i++) Serial.printf(" %02X", rx[i]);
+    Serial.println();
+
+    delay(300);
+
+    uint32_t totalBytes = ((uint32_t)rx[16] << 8) | rx[15];
+    if (totalBytes == 0 || totalBytes > sizeof(rawFile)) totalBytes = 600;
 
   uint32_t copied = 0;
   uint16_t frame = 0;
-  while (copied < totalBytes) {
-    len = sendFileReq(invID, 0x06, dataFileID, frame++, rx);
-    if (frame == 1) {
-      Serial.printf("[OPT] Frame0 (file 0x%02X) len:%d hex:", dataFileID, len);
-      for (int i = 0; i < len && i < 25; i++) Serial.printf(" %02X", rx[i]);
-      Serial.println();
-    }
-    if (len <= 14 || rx[7] != 0x41) break;
-
-    int chunk = len - 14;
-    if (copied + chunk > sizeof(rawFile)) chunk = sizeof(rawFile) - copied;
-    memcpy(&rawFile[copied], &rx[14], chunk);
+    while (copied < totalBytes) {
+        int retries = (frame == 0) ? 3 : 1;
+        for (int r = 0; r < retries; r++) {
+            esp_task_wdt_reset();
+            len = sendFileReq(invID, 0x06, dataFileID, frame, rx);
+            if (len > 25 && rx[7] == 0x41 && rx[8] == 0x06) break;
+            if (r + 1 < retries) delay(500);
+        }
+        frame++;
+        if (frame == 1) {
+            Serial.printf("[OPT] Frame0 (file 0x%02X) len:%d hex:", dataFileID, len);
+            for (int i = 0; i < len && i < 25; i++) Serial.printf(" %02X", rx[i]);
+            Serial.println();
+        }
+        if (len <= 25 || rx[7] != 0x41 || rx[8] != 0x06) break;
+        int chunk = len - 13;
+        if (copied + chunk > sizeof(rawFile)) chunk = sizeof(rawFile) - copied;
+        memcpy(&rawFile[copied], &rx[13], chunk);
     copied += chunk;
     if (chunk < 200) break;
     delay(200);
@@ -91,24 +101,32 @@ bool pollOptimizersFromInverter(uint8_t invID) {
   }
 
   Serial.print("[OPT] RAW 30B:");
-  for (uint32_t i = 0; i < copied && i < 30; i++) Serial.printf(" %02X", rawFile[i]);
-  Serial.println();
+    for (uint32_t i = 0; i < copied && i < 30; i++) Serial.printf(" %02X", rawFile[i]);
+    Serial.println();
 
-  int count = (copied - 6) / 20;
-  if (count > MAX_OPTIMIZERS) count = MAX_OPTIMIZERS;
-  for (int i = 0; i < count; i++) {
-    uint8_t *p = &rawFile[6 + i * 20];
-    optList[i].addr   = p[1];
-    optList[i].status = ((uint16_t)p[2] << 8) | p[3];
-    optList[i].u_in   = ((uint16_t)p[4] << 8) | p[5];
-    optList[i].u_out  = ((uint16_t)p[6] << 8) | p[7];
-    optList[i].i_out  = ((uint16_t)p[8] << 8) | p[9];
-    optList[i].power  = ((uint16_t)p[10] << 8) | p[11];
-    optList[i].temp   = (int16_t)(((uint16_t)p[12] << 8) | p[13]);
-    optList[i].energy = ((uint32_t)p[14] << 24) | ((uint32_t)p[15] << 16) | ((uint32_t)p[16] << 8) | p[17];
-  }
-  optCountFound = count;
-  lastOptPollTime = millis();
+    int count = ((uint16_t)rawFile[23] << 8) | rawFile[22];
+    if (count <= 0 || count > MAX_OPTIMIZERS) count = (copied - 24) / 26;
+    if (24 + count * 26 > (int)copied) count = (copied - 24) / 26;
+
+    for (int i = 0; i < count; i++) {
+        uint8_t *p = &rawFile[24 + i * 26];
+        optList[i].addr   = p[0];
+        optList[i].power  = ((uint16_t)p[3] << 8) | p[2];
+        optList[i].temp   = (int16_t)p[4] * 10;
+        optList[i].status = (p[9] & 0x80) ? 1 : 0;
+        optList[i].u_in   = ((uint16_t)p[11] << 8) | p[10];
+        optList[i].u_out  = ((uint16_t)p[15] << 8) | p[14];
+        optList[i].i_out  = (((uint16_t)p[17] << 8) | p[16]) * 10;
+        optList[i].energy = ((uint32_t)p[25] << 24) | ((uint32_t)p[24] << 16) | ((uint32_t)p[23] << 8) | p[22];
+        Serial.printf("[OPT] #%d Addr:%u Stat:%u Uin:%.1fV Uout:%.1fV Iout:%.2fA Moc:%uW Temp:%.1fC E:%.2fkWh\n",
+                      i + 1, optList[i].addr, optList[i].status,
+                      optList[i].u_in / 10.0, optList[i].u_out / 10.0,
+                      optList[i].i_out / 100.0, optList[i].power,
+                      optList[i].temp / 10.0, optList[i].energy / 1000.0);
+    }
+
+    optCountFound = count;
+    lastOptPollTime = millis();
   return true;
 }
 

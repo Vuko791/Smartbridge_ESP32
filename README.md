@@ -12,11 +12,13 @@ Zaawansowana bramka komunikacyjna (Modbus TCP Master/Slave) oraz lokalny serwer 
   * **Magazyn energii Luna2000:** stan pracy, SOC [%], moc ładowania/rozładowania, napięcie, prąd, temperatura oraz dzienne bilanse energii.
   * **Licznik sieciowy DTSU666-H:** odczyt bezpośredni przez falownik ID 1 (moce fazowe L1–L3, napięcia, prądy, moc bierna, import/eksport energii oraz częstotliwość sieci).
   * **Bilans SDongle:** podgląd rejestrów 37498–37517 (produkcja, zużycie domu, sieć, bateria).
+  * **Optymalizatory mocy PV (SUN2000-450W-P / 600W-P): bezpośredni odczyt binarnego pliku historii (0x41 / 0x44, format V101) z falownika co 5 minut z automatyczną pauzą nocną, prezentacja napięć wejściowych/wyjściowych, prądu, mocy, temperatury i energii całkowitej na stronie WWW (wraz z czasem odczytu ESP32 i czasem pomiaru falownika) oraz mapowanie pod wirtualne rejestry Modbus TCP (50000+).
+
 * **Tryb pełnoekranowy (Kiosk / INFO):** Dedykowany widok bez paska nawigacji (`/?kiosk=1`) idealny na tablet lub ekran statusowy.
 * **Trwała konfiguracja w pamięci Flash (LittleFS):** Zapis ustawień sieciowych, adresów IP i listy urządzeń w `/config.json` oraz możliwość pobrania i przywrócenia kopii zapasowej JSON.
 * **Bezprzewodowe aktualizacje (OTA):** Obsługa wgrywania kodu (`firmware.bin`) oraz interfejsu WWW (`littlefs.bin`) po Wi-Fi lub z poziomu przeglądarki.
 * **Watchdog komunikacji i czas NTP:** Automatyczna synchronizacja zegara z serwerami NTP, historia restartów z ostatnich 30 dni oraz sprzętowy przycisk resetu (3 s – tryb AP, 10 s – ustawienia fabryczne).
-
+* **Tryb pełnoekranowy (Kiosk / INFO):** Dedykowany widok bez paska nawigacji (`/?kiosk=1`) idealny na tablet lub ekran statusowy.
 ---
 
 ## Sprzęt i środowisko
@@ -36,7 +38,7 @@ Zaawansowana bramka komunikacyjna (Modbus TCP Master/Slave) oraz lokalny serwer 
 | **Falownik 2 (Slave)** | `2` | `30000`, `30070`, `32000`, `32016`, `32064`, `32090` | Pełne parametry pracy drugiego falownika |
 | **Licznik DTSU666-H** | `1` | `37100–37138` | Kopiowane automatycznie z bloków falownika ID 1 |
 | **Magazyn Luna2000** | `1` | `37000–37024`, `37760–37769` | Wymaga włączenia w konfiguracji urządzeń |
-
+| **Optymalizatory PV** | `200` | `50000, 50010–50509` | 50000 = liczba optymalizatorów; każdy kolejny co 10 rejestrów od 50010 (status, U_in, U_out, I_out, moc, temp, energia) |
 ---
 
 ## Instalacja i pierwsze uruchomienie
@@ -50,7 +52,7 @@ Zaawansowana bramka komunikacyjna (Modbus TCP Master/Slave) oraz lokalny serwer 
 4. **Logowanie do panelu WWW:**
    * Otwórz w przeglądarce adres IP urządzenia (domyślnie `http://192.168.1.50` lub `http://smartbridge.local`).
    * Domyślne dane logowania: użytkownik `admin`, hasło `admin` (zalecana zmiana w zakładce *Administracja*).
-
+   * Domyślne IP SDongle to 192.168.1.137 (do zmiany w zakładce Ustawienia Bridge Modbus), a plik src/secrets.h jest ignorowany przez Gita (.gitignore), więc każdy użytkownik tworzy własny przed pierwszym zbudowaniem projektu.
 ---
 
 ## Endpointy API

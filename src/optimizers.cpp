@@ -54,7 +54,7 @@ bool pollOptimizersFromInverter(uint8_t invID) {
         len = sendFileReq(invID, 0x05, dataFileID, 0, rx);
         if (len >= 17 && rx[7] == 0x41) break;
         Serial.printf("[OPT] Proba %d/3 nieudana (len:%d), ponawiam...\n", attempt, len);
-        delay(2000);
+        delay(1500);
     }
 
     if (len < 17 || rx[7] != 0x41) {
@@ -112,20 +112,19 @@ bool pollOptimizersFromInverter(uint8_t invID) {
     for (int i = 0; i < count; i++) {
         uint8_t *p = &rawFile[24 + i * 26];
         optList[i].addr   = p[0];
-        optList[i].power  = ((uint16_t)p[3] << 8) | p[2];
-        optList[i].temp   = (int16_t)p[4] * 10;
+        optList[i].power  = ((uint16_t)p[3] << 8) | p[2]; // [W * 10]
         optList[i].status = (p[9] & 0x80) ? 1 : 0;
-        optList[i].u_in   = ((uint16_t)p[11] << 8) | p[10];
-        optList[i].u_out  = ((uint16_t)p[15] << 8) | p[14];
-        optList[i].i_out  = (((uint16_t)p[17] << 8) | p[16]) * 10;
+        optList[i].u_in   = ((uint16_t)p[11] << 8) | p[10]; // [V * 10]
+        optList[i].u_out  = ((uint16_t)p[15] << 8) | p[14]; // [V * 10]
+        optList[i].i_out  = ((uint16_t)p[17] << 8) | p[16]; // [A * 100]
+        optList[i].temp   = (int16_t)(((uint16_t)p[19] << 8) | p[18]); // [°C * 10] ze znakiem
         optList[i].energy = ((uint32_t)p[25] << 24) | ((uint32_t)p[24] << 16) | ((uint32_t)p[23] << 8) | p[22];
-        Serial.printf("[OPT] #%d Addr:%u Stat:%u Uin:%.1fV Uout:%.1fV Iout:%.2fA Moc:%uW Temp:%.1fC E:%.2fkWh\n",
+        Serial.printf("[OPT] #%d Addr:%u Stat:%u Uin:%.1fV Uout:%.1fV Iout:%.2fA Moc:%.1fW Temp:%.1fC E:%.2fkWh\n",
                       i + 1, optList[i].addr, optList[i].status,
                       optList[i].u_in / 10.0, optList[i].u_out / 10.0,
-                      optList[i].i_out / 100.0, optList[i].power,
+                      optList[i].i_out / 100.0, optList[i].power / 10.0,
                       optList[i].temp / 10.0, optList[i].energy / 1000.0);
     }
-
     optCountFound = count;
     lastOptPollTime = millis();
     lastOptInverterTime = ((uint32_t)rawFile[15] << 24) | ((uint32_t)rawFile[14] << 16) | ((uint32_t)rawFile[13] << 8) | rawFile[12];

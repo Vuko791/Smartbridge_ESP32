@@ -5,7 +5,7 @@
 #include <LittleFS.h>
 #include <vector>
 
-#define WDT_TIMEOUT_SEC 30
+#define WDT_TIMEOUT_SEC 45
 #define RESTART_LOG_FILE "/restarts.txt"
 
 WatchdogConfig wdtConfig;
@@ -54,7 +54,7 @@ void initWatchdog() {
 
   esp_task_wdt_init(WDT_TIMEOUT_SEC, true);
   esp_task_wdt_add(NULL);
-  Serial.println("[WDT] Watchdog sprzetowy aktywny (30s).");
+  Serial.println("[WDT] Watchdog sprzetowy aktywny (45s).");
 }
 
 void triggerRestart(const String &reason) {

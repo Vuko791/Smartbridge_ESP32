@@ -1,5 +1,6 @@
 #include "modbus_master.h"
 #include <WiFi.h>
+#include <esp_task_wdt.h>
 #include "config.h"
 #include "optimizers.h"
 #include "calculations.h"
@@ -97,10 +98,9 @@ static bool readBlock(RegBlock &b, uint8_t unitID) {
     sdClient.stop();
     IPAddress targetIP;
     if (!targetIP.fromString(sysConfig.sdongleIP)) return false;
-
-    if (!sdClient.connect(targetIP, sysConfig.sdonglePort)) {
-      return false;
-    }
+        if (!sdClient.connect(targetIP, sysConfig.sdonglePort, 2000)) {
+            return false;
+        }
     delay(200);
   }
 

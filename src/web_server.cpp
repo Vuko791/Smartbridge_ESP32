@@ -178,7 +178,7 @@ static void handleApiAll() {
     o["u_in"]   = optList[i].u_in / 10.0f;
     o["u_out"]  = optList[i].u_out / 10.0f;
     o["i_out"]  = optList[i].i_out / 100.0f;
-    o["power"]  = optList[i].power;
+    o["power"] = optList[i].power / 10.0f;
     o["temp"]   = optList[i].temp / 10.0f;
     o["energy"] = optList[i].energy / 1000.0f;
   }

@@ -27,6 +27,9 @@ void assignDeviceBlocks(ModbusDevice &dev) {
     dev.blocks.push_back({37498, 20, 1000, {0}});
   }
   else if (dev.type == DEV_SUN2000_INVERTER) {
+    if (dev.modbusID == 1) {
+      dev.blocks.push_back({37100, 39, 1000,  {0}});
+    }
     dev.blocks.push_back({30000, 36, 1000,  {0}});
     dev.blocks.push_back({30070, 13, 1000,  {0}});
     dev.blocks.push_back({32000, 11, 1000, {0}});
@@ -35,7 +38,6 @@ void assignDeviceBlocks(ModbusDevice &dev) {
     dev.blocks.push_back({32090, 26, 1000,  {0}});
 
     if (dev.modbusID == 1) {
-      dev.blocks.push_back({37100, 39, 1000,  {0}});
       dev.blocks.push_back({40000, 2,  1000, {0}});
       dev.blocks.push_back({40126, 2,  1000,  {0}});
       dev.blocks.push_back({47415, 1,  1000,  {0}});

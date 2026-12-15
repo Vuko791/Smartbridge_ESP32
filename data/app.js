@@ -92,7 +92,7 @@ let invRows = '', batRows = '', mtrRows = '';
       let optRows = '';
       data.optimizers.forEach((o, idx) => {
         const oSt = o.status === 1 ? '<b style="color:green">Online</b>' : '<b style="color:gray">Offline</b>';
-        optRows += `<tr><td>${idx + 1}</td><td>${o.addr}</td><td>${oSt}</td><td>${f1(o.u_in)} V</td><td>${f1(o.u_out)} V</td><td>${f2(o.i_out)} A</td><td>${o.power} W</td><td>${f1(o.temp)} °C</td><td>${f2(o.energy)} kWh</td></tr>`;
+        optRows += `<tr><td>${idx + 1}</td><td>${o.addr}</td><td>${oSt}</td><td>${f1(o.u_in)} V</td><td>${f1(o.u_out)} V</td><td>${f2(o.i_out)} A</td><td><strong>${f1(o.power)} W</strong></td><td>${f1(o.temp)} °C</td><td>${f2(o.energy)} kWh</td></tr>`;
       });
       optTbl.innerHTML = optRows || '<tr><td colspan="9">Brak aktywnych optymalizatorów</td></tr>';
     }

@@ -3,6 +3,7 @@
 #include <WiFi.h>
 #include <vector>
 #include "calculations.h"
+#include "ds18b20.h"
 
 #define MAX_MODBUS_CLIENTS 5
 
@@ -63,6 +64,37 @@ static void processClientRequest(WiFiClient &client) {
   if (!ok) {
     ok = getVirtualRegisters(id, reg, data, qty);
   }
+
+    if (!ok && id == 200 && reg >= 51000 && (reg + qty) <= 51080) {
+        for (uint16_t k = 0; k < qty; k++) {
+            uint16_t curReg = reg + k;
+            uint16_t val = 0;
+            if (curReg == 51000) {
+                val = (uint16_t)dsSensorCount;
+            } else {
+                int idx = (curReg - 51001) / 10;
+                int sub = (curReg - 51001) % 10;
+                if (idx >= 0 && idx < dsSensorCount) {
+                    if (sub == 0) { // 51001, 51011... Temperatura (int16 * 10, start = 0)
+                        int16_t tReg = (dsSensors[idx].temp > -55.0f) ? (int16_t)round(dsSensors[idx].temp * 10.0f) : 0;
+                        val = (uint16_t)tReg;
+                    } else if (sub == 1) { // 51002, 51012... Status (1 = OK, 0 = ERR)
+                        val = dsSensors[idx].ok ? 1 : 0;
+                    } else if (sub == 2) { // 51003, 51013... Licznik błędów
+                        val = (uint16_t)(dsSensors[idx].errors > 65535 ? 65535 : dsSensors[idx].errors);
+                    } else if (sub == 3) { // 51004, 51014... Wiek odczytu [s]
+                        uint32_t age = (dsSensors[idx].lastReadMillis == 0) ? 0 : (millis() - dsSensors[idx].lastReadMillis) / 1000;
+                        val = (uint16_t)(age > 65535 ? 65535 : age);
+                    } else if (sub == 4) { // 51005, 51015... Korekta offset (int16 * 10)
+                        int16_t offReg = (int16_t)round(dsSensors[idx].offset * 10.0f);
+                        val = (uint16_t)offReg;
+                    }
+                }
+            }
+            data[k] = val;
+        }
+        ok = true;
+    }
 
   if (!ok) {
     std::vector<uint8_t> err = {

@@ -1,6 +1,7 @@
 #include "config.h"
 #include "modbus_master.h"
 #include "watchdog.h"
+#include "ds18b20.h"
 #include <LittleFS.h>
 #include <ArduinoJson.h>
 #include "secrets.h"
@@ -89,6 +90,14 @@ bool saveConfigToFlash() {
     d["name"]     = modbusDevices.at(i).name;
     d["optCount"] = modbusDevices.at(i).optCount;
   }
+
+  JsonArray dsArr = doc["ds18b20"].to<JsonArray>();
+    for (int i = 0; i < dsSensorCount; i++) {
+        JsonObject s = dsArr.add<JsonObject>();
+        s["address"] = dsSensors[i].address;
+        s["name"] = dsSensors[i].name;
+        s["offset"] = dsSensors[i].offset;
+    }
 
   File file = LittleFS.open("/config.json", FILE_WRITE);
   if (!file) {
@@ -222,4 +231,24 @@ void handleResetButton() {
       }
     }
   }
+}
+
+void applySavedDS18B20Config() {
+    if (!LittleFS.exists("/config.json")) return;
+    File file = LittleFS.open("/config.json", FILE_READ);
+    if (!file) return;
+    JsonDocument doc;
+    if (!deserializeJson(doc, file) && doc["ds18b20"].is<JsonArray>()) {
+        JsonArray arr = doc["ds18b20"].as<JsonArray>();
+        for (size_t i = 0; i < arr.size(); i++) {
+            String addr = arr[i]["address"] | "";
+            for (int j = 0; j < dsSensorCount; j++) {
+                if (dsSensors[j].address == addr) {
+                    dsSensors[j].name = arr[i]["name"] | dsSensors[j].name;
+                    dsSensors[j].offset = arr[i]["offset"] | 0.0f;
+                }
+            }
+        }
+    }
+    file.close();
 }

@@ -89,14 +89,18 @@ let invRows = '', batRows = '', mtrRows = '';
                 optInfo.innerText = '(Oczekiwanie na odczyt...)';
             }
         }
-    if (optTbl && data.optimizers) {
-      let optRows = '';
-      data.optimizers.forEach((o, idx) => {
-        const oSt = o.status === 1 ? '<b style="color:green">Online</b>' : '<b style="color:gray">Offline</b>';
-        optRows += `<tr><td>${idx + 1}</td><td>${o.addr}</td><td>${oSt}</td><td>${f1(o.u_in)} V</td><td>${f1(o.u_out)} V</td><td>${f2(o.i_out)} A</td><td><strong>${f1(o.power)} W</strong></td><td>${f1(o.temp)} °C</td><td>${f2(o.energy)} kWh</td></tr>`;
-      });
-      optTbl.innerHTML = optRows || '<tr><td colspan="9">Brak aktywnych optymalizatorów</td></tr>';
-    }
+        if ( optTbl && data. optimizers) {
+          let rows = '', uIn = 0, uOut = 0, iOut = 0, pwr = 0, en = 0;
+          data.optimizers.forEach((x, n) => {
+            uIn += +x.u_in || 0; uOut += +x.u_out || 0; iOut += +x.i_out || 0; pwr += +x.power || 0; en += +x.energy || 0;
+            rows += `<tr><td>${n+1}</td><td>${x.addr}</td><td>${x.status===1?'Online':'Offline'}</td><td>${f1(x.u_in)} V</td><td>${f1(x.u_out)} V</td><td>${f2(x.i_out)} A</td><td><b>${f1(x.power)} W</b></td><td>${f1(x.temp)} °C</td><td>${f2(x.energy)} kWh</td></tr>`;
+          });
+          optTbl.innerHTML = rows || '<tr><td colspan="9">Brak aktywnych optymalizatorów</td></tr>';
+          const optDev = data.devices.find(d => d.active && d.type === 4);
+          const inv = data.devices.find(d => d.active && d.type === 1 && d.id === (optDev ? optDev.id : 2));
+          const diff = (inv ? (+inv.p_dc1 || 0) + (+inv.p_dc2 || 0) : 0) - pwr;
+          ['sUin','sUout','sIout','sPwr','sEn','diffPwr'].forEach((id, k) => document.getElementById(id).innerText = data.optimizers.length ? [f1(uIn)+' V', f1(uOut)+' V', f2(iOut)+' A', f1(pwr)+' W', f2(en)+' kWh', f1(diff)+' W'][k] : '-');
+        }
     
     // --- POCZĄTEK NOWEGO KODU DS18B20 ---
     const dsTbl = document.getElementById('ds18b20Table');

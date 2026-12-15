@@ -11,6 +11,7 @@ struct DsSensorData {
     float offset;
     float temp;
     String lastReadTime;
+    uint32_t lastReadMillis;
     bool ok;
     uint32_t errors;
 };
@@ -20,3 +21,4 @@ extern int dsSensorCount;
 
 void initDS18B20();
 void handleDS18B20();
+void applySavedDS18B20Config();

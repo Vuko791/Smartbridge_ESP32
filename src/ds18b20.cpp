@@ -37,10 +37,12 @@ void initDS18B20() {
             dsSensors[i].offset = 0.0;
             dsSensors[i].temp = -127.0;
             dsSensors[i].lastReadTime = "-";
+            dsSensors[i].lastReadMillis = 0;
             dsSensors[i].ok = false;
             dsSensors[i].errors = 0;
         }
     }
+    applySavedDS18B20Config();
     if (dsSensorCount > 0) {
         sensors.requestTemperatures();
     }
@@ -61,6 +63,7 @@ void handleDS18B20() {
             if (t != DEVICE_DISCONNECTED_C && t > -55.0 && t < 125.0) {
                 dsSensors[i].temp = t + dsSensors[i].offset;
                 dsSensors[i].lastReadTime = getFormattedTime();
+                dsSensors[i].lastReadMillis = millis();
                 dsSensors[i].ok = true;
             } else {
                 dsSensors[i].ok = false;

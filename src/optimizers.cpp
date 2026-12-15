@@ -156,55 +156,6 @@ bool pollOptimizersFromInverter(uint8_t invID) {
     if (infoLen > 24) infoDone = true;
   }
     optCountFound = count;
-  static bool infoLoaded = false;
-  if (!infoLoaded) {
-    uint8_t infoBuf[2048];
-    uint8_t rxInfo[260];
-    int iLen = -1;
-    for (int a = 1; a <= 3; a++) {
-      iLen = sendFileReq(invID, 0x05, 0x45, 0, rxInfo);
-      if (iLen >= 17 && rxInfo[7] == 0x41) break;
-      delay(500);
-    }
-    if (iLen >= 17 && rxInfo[7] == 0x41) {
-      delay(300);
-      uint32_t iTotal = ((uint32_t)rxInfo[16] << 8) | rxInfo[15];
-      if (iTotal == 0 || iTotal > sizeof(infoBuf)) iTotal = 1600;
-      uint32_t iCopied = 0;
-      uint16_t iFrame = 0;
-      while (iCopied < iTotal) {
-        esp_task_wdt_reset();
-        iLen = sendFileReq(invID, 0x06, 0x45, iFrame++, rxInfo);
-        if (iLen <= 25 || rxInfo[7] != 0x41 || rxInfo[8] != 0x06) break;
-        int chk = iLen - 13;
-        if (iCopied + chk > sizeof(infoBuf)) chk = sizeof(infoBuf) - iCopied;
-        memcpy(&infoBuf[iCopied], &rxInfo[13], chk);
-        iCopied += chk;
-        if (chk < 200) break;
-        delay(200);
-      }
-      Serial.printf("[OPT] Plik 0x45 pobrano: %u bajtow\n", iCopied);
-      Serial.print("[OPT] 0x45 RAW 90B:");
-      for (uint32_t b = 0; b < iCopied && b < 90; b++) Serial.printf(" %02X", infoBuf[b]);
-      Serial.println();
-      int recLen = (iCopied >= 24 + count * 82) ? 82 : 76;
-      int iCount = (iCopied > 24) ? (iCopied - 24) / recLen : 0;
-      for (int i = 0; i < iCount; i++) {
-        uint8_t *rec = &infoBuf[24 + i * recLen];
-        uint16_t mbusAddr = ((uint16_t)rec[1] << 8) | rec[0];
-        for (int j = 0; j < optCountFound; j++) {
-          if (optList[j].addr == mbusAddr) {
-            memcpy(optList[j].sn, &rec[2], 20);
-            optList[j].sn[20] = '\0';
-            int off = (recLen == 82) ? 74 : 72;
-            optList[j].string_no = ((uint16_t)rec[off + 1] << 8) | rec[off];
-            optList[j].position  = ((uint16_t)rec[off + 3] << 8) | rec[off + 2];
-          }
-        }
-      }
-      if (iCount > 0) infoLoaded = true;
-    }
-  }
   lastOptPollTime = millis();
   lastOptInverterTime = ((uint32_t)rawFile[15] << 24) | ((uint32_t)rawFile[14] << 16) | ((uint32_t)rawFile[13] << 8) | rawFile[12];
   return true;

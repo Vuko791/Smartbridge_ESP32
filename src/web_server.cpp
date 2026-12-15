@@ -400,6 +400,20 @@ static void handleSaveSettings() {
         wdtConfig.enabled = doc["wdtEnabled"].as<bool>();
       }
 
+        // Zapis nazw i korekt czujników DS18B20
+        if (doc["ds18b20"].is<JsonArray>()) {
+            JsonArray arr = doc["ds18b20"].as<JsonArray>();
+            for (size_t i = 0; i < arr.size(); i++) {
+                String addr = arr[i]["address"] | "";
+                for (int j = 0; j < dsSensorCount; j++) {
+                    if (dsSensors[j].address == addr) {
+                        dsSensors[j].name = arr[i]["name"] | dsSensors[j].name;
+                        dsSensors[j].offset = arr[i]["offset"] | 0.0f;
+                    }
+                }
+            }
+        }
+      
       saveConfigToFlash();
       server->send(200, "text/plain", "Zapisano pomyslnie");
       return;

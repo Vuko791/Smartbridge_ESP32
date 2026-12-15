@@ -49,9 +49,13 @@ void initDS18B20() {
 void handleDS18B20() {
     if (dsSensorCount == 0) return;
 
-    // Odczyt co 10 sekund (nieblokujący)
-    if (millis() - lastDsPoll >= 10000) {
+    static bool firstReadDone = false;
+    uint32_t interval = firstReadDone ? 60000 : 10000;
+
+    if (millis() - lastDsPoll >= interval) {
         lastDsPoll = millis();
+        firstReadDone = true;
+
         for (int i = 0; i < dsSensorCount; i++) {
             float t = sensors.getTempCByIndex(i);
             if (t != DEVICE_DISCONNECTED_C && t > -55.0 && t < 125.0) {

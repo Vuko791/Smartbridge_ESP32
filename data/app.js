@@ -104,7 +104,7 @@ let invRows = '', batRows = '', mtrRows = '';
         let dsRows = '';
         data.ds18b20.forEach((s, idx) => {
             const st = s.ok ? '<b style="color:green">OK</b>' : '<b style="color:red">ERR</b>';
-            const tVal = s.ok ? `${f1(s.temp)} °C` : '-';
+            const tVal = (s.temp !== undefined && s.temp > -55) ? `${f1(s.temp)} °C` : '-';
             dsRows += `<tr><td>${idx + 1}</td><td>${s.address}</td><td><b>${s.name}</b></td><td>${f1(s.offset)} °C</td><td><strong>${tVal}</strong></td><td>${s.time}</td><td>${st}</td><td>${s.errors}</td></tr>`;
         });
         dsTbl.innerHTML = dsRows || '<tr><td colspan="8">Brak wykrytych czujników na GPIO 16</td></tr>';
@@ -278,7 +278,7 @@ function renderSensorsConfig(sensors) {
     let html = '';
     sensors.forEach((s, idx) => {
         const st = s.ok ? '<b style="color:green">OK</b>' : '<b style="color:red">ERR</b>';
-        const tVal = s.ok ? `${Number(s.temp).toFixed(1)} °C` : '-';
+        const tVal = (s.temp !== undefined && s.temp > -55) ? `${Number(s.temp).toFixed(1)} °C` : '-';
         html += `<tr>
             <td><b>#${idx + 1}</b></td>
             <td><input type="text" id="dsAddr_${idx}" value="${s.address}" readonly style="background:#eee; width:165px; text-align:center;"></td>

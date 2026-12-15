@@ -6,6 +6,7 @@
 #include "watchdog.h"
 #include "calculations.h"
 #include "optimizers.h"
+#include "ds18b20.h"
 
 #include <WebServer.h>
 #include <LittleFS.h>
@@ -182,6 +183,18 @@ static void handleApiAll() {
     o["temp"]   = optList[i].temp / 10.0f;
     o["energy"] = optList[i].energy / 1000.0f;
   }
+
+JsonArray dsArr = doc["ds18b20"].to<JsonArray>();
+    for (int i = 0; i < dsSensorCount; i++) {
+        JsonObject s = dsArr.add<JsonObject>();
+        s["address"] = dsSensors[i].address;
+        s["name"] = dsSensors[i].name;
+        s["offset"] = dsSensors[i].offset;
+        s["temp"] = dsSensors[i].temp;
+        s["time"] = dsSensors[i].lastReadTime;
+        s["ok"] = dsSensors[i].ok;
+        s["errors"] = dsSensors[i].errors;
+    }
 
   String out;
   serializeJsonPretty(doc, out);

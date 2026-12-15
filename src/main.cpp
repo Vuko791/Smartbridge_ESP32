@@ -7,6 +7,7 @@
 #include "calculations.h"
 #include "web_server.h"
 #include "optimizers.h"
+#include "ds18b20.h"
 
 
 void setup() {
@@ -27,6 +28,7 @@ void setup() {
 
   initWatchdog();
   initOptimizers();
+  initDS18B20();
   initModbusMaster();
   initModbusSlave(502);
   initCalculations();
@@ -42,6 +44,7 @@ void loop() {
   handleModbusSlave();
   handleCalculations();
   handleWebServer();
+  handleDS18B20();
   
   static uint32_t lastPrint = 0;
   if (millis() - lastPrint >= 10000) {

@@ -141,9 +141,9 @@
         <thead>
           <tr><th>#</th><th>Adres czujnika</th><th>Nazwa czujnika</th><th>Korekta</th><th>Temperatura</th><th>Czas odczytu</th><th>Status</th><th>Błędy</th></tr>
         </thead>
-        <tbody>
-          <tr><td colspan="8">Moduł czujników nieaktywny (oczekuje na podłączenie sprzętu)</td></tr>
-        </tbody>
+          <tbody id="ds18b20Table">
+            <tr><td colspan="8">Moduł czujników nieaktywny (oczekuje na podłączenie sprzętu)</td></tr>
+          </tbody>
       </table>
     </div>
 
@@ -211,10 +211,27 @@
     </div>
 
     <!-- 4. KONFIGURACJA CZUJNIKÓW -->
-    <div id="page-sensors" class="page">
-      <h2>Konfiguracja czujników</h2>
-      <div class="info-box">Obsługa czujników DS18B20 (GPIO 16) oraz I2C Si7021/HTU21D (GPIO 21/22) zostanie aktywowana po podłączeniu modułów sprzętowych.</div>
-    </div>
+<div id="page-sensors" class="page">
+    <h2>Konfiguracja czujników DS18B20 (GPIO 16)</h2>
+    <div class="info-box">Wykryte czujniki na magistrali 1-Wire (GPIO 16). Możesz nadać im własne nazwy oraz korektę temperatury (np. -0.5 lub 0.3 °C).</div>
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Adres czujnika</th>
+                <th>Nazwa własna</th>
+                <th>Korekta [°C]</th>
+                <th>Aktualny odczyt</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody id="dsConfigTable">
+            <tr><td colspan="6">Ładowanie listy czujników...</td></tr>
+        </tbody>
+    </table>
+    <br>
+    <button onclick="saveSensors()">ZAPISZ USTAWIENIA CZUJNIKÓW</button>
+</div>
 
     <!-- 5. USTAWIENIA BRIDGE MODBUS -->
     <div id="page-bridge" class="page">

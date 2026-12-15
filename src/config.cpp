@@ -5,6 +5,7 @@
 #include <ArduinoJson.h>
 #include "secrets.h"
 
+
 NetworkConfig netConfig;
 SystemConfig sysConfig;
 
@@ -26,7 +27,7 @@ void loadDefaultConfig() {
   sysConfig.webUser = "admin";
   sysConfig.webPass = "admin";
 
-  sysConfig.sdongleIP     = "192.168.1.137";
+  sysConfig.sdongleIP     = "192.168.1.130";
   sysConfig.sdonglePort   = 502;
   sysConfig.sdongleID     = 100;
   sysConfig.sdongleActive = true;

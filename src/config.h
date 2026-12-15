@@ -10,6 +10,7 @@
 // ================= PINY GPIO =================
 #define PIN_LED_STATUS   2   // Wbudowana niebieska dioda
 #define PIN_RESET_BTN    33  // Przycisk RESET (zwierany do masy GND)
+#define PIN_DS18B20 16  // Temperatura
 
 // ================= STRUKTURA KONFIGURACJI SIECI =================
 struct NetworkConfig {

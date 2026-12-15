@@ -1,4 +1,5 @@
 let devicesLoaded = false;
+let sensorsLoaded = false;
 
 function toggleSubmenu() {
   const sub = document.getElementById('configSubmenu');
@@ -96,7 +97,24 @@ let invRows = '', batRows = '', mtrRows = '';
       });
       optTbl.innerHTML = optRows || '<tr><td colspan="9">Brak aktywnych optymalizatorów</td></tr>';
     }
-      
+    
+    // --- POCZĄTEK NOWEGO KODU DS18B20 ---
+    const dsTbl = document.getElementById('ds18b20Table');
+    if (dsTbl && data.ds18b20) {
+        let dsRows = '';
+        data.ds18b20.forEach((s, idx) => {
+            const st = s.ok ? '<b style="color:green">OK</b>' : '<b style="color:red">ERR</b>';
+            const tVal = s.ok ? `${f1(s.temp)} °C` : '-';
+            dsRows += `<tr><td>${idx + 1}</td><td>${s.address}</td><td><b>${s.name}</b></td><td>${f1(s.offset)} °C</td><td><strong>${tVal}</strong></td><td>${s.time}</td><td>${st}</td><td>${s.errors}</td></tr>`;
+        });
+        dsTbl.innerHTML = dsRows || '<tr><td colspan="8">Brak wykrytych czujników na GPIO 16</td></tr>';
+    }
+
+    if (!sensorsLoaded && data.ds18b20) {
+        renderSensorsConfig(data.ds18b20);
+        sensorsLoaded = true;
+    }
+
     const stRes = await fetch('/api/status');
     if (stRes.ok) {
       const stData = await stRes.json();
@@ -249,3 +267,42 @@ window.addEventListener('DOMContentLoaded', () => {
   refreshData();
   setInterval(refreshData, 5000);
 });
+
+function renderSensorsConfig(sensors) {
+    const tbody = document.getElementById('dsConfigTable');
+    if (!tbody) return;
+    if (!sensors || sensors.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6">Brak podłączonych czujników DS18B20 na GPIO 16</td></tr>';
+        return;
+    }
+    let html = '';
+    sensors.forEach((s, idx) => {
+        const st = s.ok ? '<b style="color:green">OK</b>' : '<b style="color:red">ERR</b>';
+        const tVal = s.ok ? `${Number(s.temp).toFixed(1)} °C` : '-';
+        html += `<tr>
+            <td><b>#${idx + 1}</b></td>
+            <td><input type="text" id="dsAddr_${idx}" value="${s.address}" readonly style="background:#eee; width:165px; text-align:center;"></td>
+            <td><input type="text" id="dsName_${idx}" value="${s.name}" style="width:180px;"></td>
+            <td><input type="number" step="0.1" id="dsOff_${idx}" value="${Number(s.offset).toFixed(1)}" style="width:80px;"></td>
+            <td><b>${tVal}</b></td>
+            <td>${st}</td>
+        </tr>`;
+    });
+    tbody.innerHTML = html;
+}
+
+async function saveSensors() {
+    const list = [];
+    for (let i = 0; i < 8; i++) {
+        const addrEl = document.getElementById('dsAddr_' + i);
+        if (!addrEl) break;
+        list.push({
+            address: addrEl.value,
+            name: document.getElementById('dsName_' + i).value,
+            offset: parseFloat(document.getElementById('dsOff_' + i).value) || 0.0
+        });
+    }
+    await sendJson({ ds18b20: list });
+    sensorsLoaded = false;
+    refreshData();
+}

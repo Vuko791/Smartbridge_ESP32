@@ -132,8 +132,8 @@ static void handleApiAll() {
 
       obj["p_dc"] = (int32_t)readDevU32(item, 32064); obj["p_ac"] = (int32_t)readDevU32(item, 32080);
       obj["en_gen"] = readDevU32(item, 32106) / 100.0f; obj["en_day"] = readDevU32(item, 32114) / 100.0f;
-      obj["v_l1"] = readDevU16(item, 32066) / 10.0f; obj["v_l2"] = readDevU16(item, 32067) / 10.0f; obj["v_l3"] = readDevU16(item, 32068) / 10.0f;
-      obj["i_l1"] = (int32_t)readDevU32(item, 32072) / 1000.0f; obj["i_l2"] = (int32_t)readDevU32(item, 32074) / 1000.0f; obj["i_l3"] = (int32_t)readDevU32(item, 32076) / 1000.0f;
+      obj["v_l1"] = readDevU16(item, 32069) / 10.0f; obj["v_l2"] = readDevU16(item, 32070) / 10.0f; obj["v_l3"] = readDevU16(item, 32071) / 10.0f;
+       obj["i_l1"] = (int32_t)readDevU32(item, 32072) / 1000.0f; obj["i_l2"] = (int32_t)readDevU32(item, 32074) / 1000.0f; obj["i_l3"] = (int32_t)readDevU32(item, 32076) / 1000.0f;
       obj["temp"] = (int16_t)readDevU16(item, 32087) / 10.0f; obj["pf"] = (int16_t)readDevU16(item, 32084) / 1000.0f; obj["status_fw"] = readDevU16(item, 32089);
       obj["tm_start"] = readDevU32(item, 32091); obj["tm_stop"] = readDevU32(item, 32093);
 

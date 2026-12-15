@@ -39,6 +39,19 @@ static int sendFileReq(uint8_t unitID, uint8_t subFunc, uint8_t fileID, uint16_t
   return -1;
 }
 
+static int readInvFile(uint8_t unitID, uint8_t fId, uint8_t *dst, size_t maxLen) {
+  uint8_t rx[260];
+  int len = sendFileReq(unitID, 0x05, fId, 0, rx);
+  if (len < 17 || rx[7] != 0x41) return -1;
+  uint32_t total = ((uint32_t)rx[16] << 8) | rx[15], got = 0;
+  for (uint16_t frm = 0; got < total && (len = sendFileReq(unitID, 0x06, fId, frm++, rx)) > 25; ) {
+    int n = min((int)(len - 13), (int)(maxLen - got));
+    memcpy(&dst[got], &rx[13], n); got += n; if (n < 200) break;
+  }
+  return got;
+}
+
+
 // Wysyłanie żądania pliku 0x41 i odbiór paczek binarnych
 bool pollOptimizersFromInverter(uint8_t invID) {
   if (!sdClient.connected()) {
@@ -123,12 +136,77 @@ bool pollOptimizersFromInverter(uint8_t invID) {
                       i + 1, optList[i].addr, optList[i].status,
                       optList[i].u_in / 10.0, optList[i].u_out / 10.0,
                       optList[i].i_out / 100.0, optList[i].power / 10.0,
-                      optList[i].temp / 10.0, optList[i].energy / 1000.0);
+   optList[i].temp / 10.0, optList[i].energy / 1000.0);
+  }
+  static bool infoDone = false;
+  if (!infoDone) {
+    uint8_t infoBuf[2200];
+    int infoLen = readInvFile(invID, 0x45, infoBuf, sizeof(infoBuf));
+    int recSz = (infoLen >= 24 + count * 82) ? 82 : 76;
+    for (int i = 0; i < count && (24 + (i + 1) * recSz) <= infoLen; i++) {
+      uint8_t *r = &infoBuf[24 + i * recSz];
+      for (int j = 0; j < count; j++) {
+        if (optList[j].addr == (((uint16_t)r[1] << 8) | r[0])) {
+          memcpy(optList[j].sn, &r[2], 20); optList[j].sn[20] = '\0';
+          optList[j].string_no = ((uint16_t)r[recSz - 3] << 8) | r[recSz - 4];
+          optList[j].position  = ((uint16_t)r[recSz - 1] << 8) | r[recSz - 2];
+        }
+      }
     }
+    if (infoLen > 24) infoDone = true;
+  }
     optCountFound = count;
-    lastOptPollTime = millis();
-    lastOptInverterTime = ((uint32_t)rawFile[15] << 24) | ((uint32_t)rawFile[14] << 16) | ((uint32_t)rawFile[13] << 8) | rawFile[12];
-
+  static bool infoLoaded = false;
+  if (!infoLoaded) {
+    uint8_t infoBuf[2048];
+    uint8_t rxInfo[260];
+    int iLen = -1;
+    for (int a = 1; a <= 3; a++) {
+      iLen = sendFileReq(invID, 0x05, 0x45, 0, rxInfo);
+      if (iLen >= 17 && rxInfo[7] == 0x41) break;
+      delay(500);
+    }
+    if (iLen >= 17 && rxInfo[7] == 0x41) {
+      delay(300);
+      uint32_t iTotal = ((uint32_t)rxInfo[16] << 8) | rxInfo[15];
+      if (iTotal == 0 || iTotal > sizeof(infoBuf)) iTotal = 1600;
+      uint32_t iCopied = 0;
+      uint16_t iFrame = 0;
+      while (iCopied < iTotal) {
+        esp_task_wdt_reset();
+        iLen = sendFileReq(invID, 0x06, 0x45, iFrame++, rxInfo);
+        if (iLen <= 25 || rxInfo[7] != 0x41 || rxInfo[8] != 0x06) break;
+        int chk = iLen - 13;
+        if (iCopied + chk > sizeof(infoBuf)) chk = sizeof(infoBuf) - iCopied;
+        memcpy(&infoBuf[iCopied], &rxInfo[13], chk);
+        iCopied += chk;
+        if (chk < 200) break;
+        delay(200);
+      }
+      Serial.printf("[OPT] Plik 0x45 pobrano: %u bajtow\n", iCopied);
+      Serial.print("[OPT] 0x45 RAW 90B:");
+      for (uint32_t b = 0; b < iCopied && b < 90; b++) Serial.printf(" %02X", infoBuf[b]);
+      Serial.println();
+      int recLen = (iCopied >= 24 + count * 82) ? 82 : 76;
+      int iCount = (iCopied > 24) ? (iCopied - 24) / recLen : 0;
+      for (int i = 0; i < iCount; i++) {
+        uint8_t *rec = &infoBuf[24 + i * recLen];
+        uint16_t mbusAddr = ((uint16_t)rec[1] << 8) | rec[0];
+        for (int j = 0; j < optCountFound; j++) {
+          if (optList[j].addr == mbusAddr) {
+            memcpy(optList[j].sn, &rec[2], 20);
+            optList[j].sn[20] = '\0';
+            int off = (recLen == 82) ? 74 : 72;
+            optList[j].string_no = ((uint16_t)rec[off + 1] << 8) | rec[off];
+            optList[j].position  = ((uint16_t)rec[off + 3] << 8) | rec[off + 2];
+          }
+        }
+      }
+      if (iCount > 0) infoLoaded = true;
+    }
+  }
+  lastOptPollTime = millis();
+  lastOptInverterTime = ((uint32_t)rawFile[15] << 24) | ((uint32_t)rawFile[14] << 16) | ((uint32_t)rawFile[13] << 8) | rawFile[12];
   return true;
 }
 
@@ -155,3 +233,4 @@ bool getOptimizerVirtualRegisters(uint16_t startReg, uint16_t *outBuf, uint16_t 
   }
   return true;
 }
+

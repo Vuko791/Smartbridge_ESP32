@@ -93,13 +93,15 @@ let invRows = '', batRows = '', mtrRows = '';
           let rows = '', uIn = 0, uOut = 0, iOut = 0, pwr = 0, en = 0;
           data.optimizers.forEach((x, n) => {
             uIn += +x.u_in || 0; uOut += +x.u_out || 0; iOut += +x.i_out || 0; pwr += +x.power || 0; en += +x.energy || 0;
-            rows += `<tr><td>${n+1}</td><td>${x.addr}</td><td>${x.status===1?'Online':'Offline'}</td><td>${f1(x.u_in)} V</td><td>${f1(x.u_out)} V</td><td>${f2(x.i_out)} A</td><td><b>${f1(x.power)} W</b></td><td>${f1(x.temp)} °C</td><td>${f2(x.energy)} kWh</td></tr>`;
-          });
+              const sVal = (x.string_no && x.string_no < 65535) ? x.string_no : '-';
+              const pVal = (x.position && x.position < 65535) ? x.position : '-';
+              rows += `<tr><td>${n+1}</td><td>${x.addr}</td><td>${x.sn||'-'}</td><td>${sVal}</td><td>${pVal}</td><td>${x.status===1?'Online':'Offline'}</td><td>${f1(x.u_in)} V</td><td>${f1(x.u_out)} V</td><td>${f2(x.i_out)} A</td><td><b>${f1(x.power)} W</b></td><td>${f1(x.temp)} °C</td><td>${f2(x.energy)} kWh</td></tr>`;          });
           optTbl.innerHTML = rows || '<tr><td colspan="9">Brak aktywnych optymalizatorów</td></tr>';
           const optDev = data.devices.find(d => d.active && d.type === 4);
           const inv = data.devices.find(d => d.active && d.type === 1 && d.id === (optDev ? optDev.id : 2));
-          const diff = (inv ? (+inv.p_dc1 || 0) + (+inv.p_dc2 || 0) : 0) - pwr;
-          ['sUin','sUout','sIout','sPwr','sEn','diffPwr'].forEach((id, k) => document.getElementById(id).innerText = data.optimizers.length ? [f1(uIn)+' V', f1(uOut)+' V', f2(iOut)+' A', f1(pwr)+' W', f2(en)+' kWh', f1(diff)+' W'][k] : '-');
+          const diff = (inv ? (+inv.p_dc1 || 0) : 0) - pwr;
+          const diffU = (inv ? (+inv.u_pv1 || 0) : 0) - uOut;
+          ['sUin','sUout','sIout','sPwr','sEn','diffUout','diffPwr'].forEach((id, k) => document.getElementById(id).innerText = data.optimizers.length ? [f1(uIn)+' V', f1(uOut)+' V', f2(iOut/data.optimizers.length)+' A', f1(pwr)+' W', f2(en)+' kWh', f1(diffU)+' V', f1(diff)+' W'][k] : '-');
         }
     
     // --- POCZĄTEK NOWEGO KODU DS18B20 ---

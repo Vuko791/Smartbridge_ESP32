@@ -12,6 +12,9 @@ struct OptimizerData {
   uint16_t power;     // Moc chwilowa [W]
   int16_t  temp;      // Temperatura [°C * 10]
   uint32_t energy;    // Energia całkowita [Wh]
+  char sn[21];       // Numer seryjny (SN)
+  uint16_t string_no;// Numer stringu PV
+  uint16_t position; // Pozycja w stringu
 };
 
 extern OptimizerData optList[MAX_OPTIMIZERS];

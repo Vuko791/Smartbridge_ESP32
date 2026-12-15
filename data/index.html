@@ -125,15 +125,16 @@
           <h3>Lista Optymalizatorów PV <small id="optPollInfo" style="font-weight:normal; color:#555; font-size:13px;"></small></h3>
          <table>
         <thead>
-          <tr><th>#</th><th>Adres MBUS</th><th>Status</th><th>U wej [V]</th><th>U wyj [V]</th><th>I wyj [A]</th><th>Moc [W]</th><th>Temp [°C]</th><th>Energia Total [kWh]</th></tr>
-        </thead>
-        <tbody id="optimizersTable">
-          <tr><td colspan="9">Brak danych z optymalizatorów (oczekuje na odczyt)</td></tr>
+            <tr><th>#</th><th>Adres MBUS</th><th>Numer SN</th><th>String</th><th>Poz.</th><th>Status</th><th>U wej [V]</th><th>U wyj [V]</th><th>I wyj [A]</th><th>Moc [W]</th><th>Temp [°C]</th><th>Energia Total [kWh]</th></tr>
+          </thead>
+          <tbody id="optimizersTable">
+            <tr><td colspan="12">Brak danych z optymalizatorów (oczekuje na odczyt)</td></tr>
         </tbody>
-                 <tfoot id="optSummary">
-            <tr><td colspan="3"><b>Suma</b></td><td id="sumUin">-</td><td id="sumUout">-</td><td id="sumIout">-</td><td id="sumPwr">-</td><td>-</td><td id="sumEn">-</td></tr>
-            <tr><td colspan="6"><b>Różnica Mocy [W] (Falownik DC - Optymalizatory)</b></td><td id="diffPwr" colspan="3">-</td></tr>
-          </tfoot>
+        <tfoot id="optSummary">
+        <tr><td colspan="3"><b>Suma</b></td><td><b id="sUin">-</b></td><td><b id="sUout">-</b></td><td><b id="sIout">-</b></td><td><b id="sPwr">-</b></td><td><b>-</b></td><td><b id="sEn">-</b></td></tr>
+         <tr><td colspan="3"><b>Suma</b></td><td id="sUin">-</td><td id="sUout">-</td><td id="sIout">-</td><td id="sPwr">-</td><td>-</td><td id="sEn">-</td></tr>
+          <tr><td colspan="6"><b>Różnica Mocy [W] (Falownik DC - Optymalizatory)</b></td><td colspan="3"><b id="diffPwr">-</b></td></tr>
+        </tfoot>
       </table>
 
       <h3>Lista Magazynów Energii (Luna2000)</h3>

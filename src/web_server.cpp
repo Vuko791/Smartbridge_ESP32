@@ -182,6 +182,9 @@ static void handleApiAll() {
     o["power"] = optList[i].power / 10.0f;
     o["temp"]   = optList[i].temp / 10.0f;
     o["energy"] = optList[i].energy / 1000.0f;
+    o["sn"]        = strlen(optList[i].sn) > 0 ? optList[i].sn : "-";
+    o["string_no"] = optList[i].string_no;
+    o["position"]  = optList[i].position;
   }
 
 JsonArray dsArr = doc["ds18b20"].to<JsonArray>();

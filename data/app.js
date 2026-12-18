@@ -44,6 +44,11 @@ async function refreshData() {
         document.getElementById('sdId').value = data.sdongle_id;
         document.getElementById('sdActive').value = data.sdongle_active ? 'true' : 'false';
       }
+          if (data.net_ssid && document.getElementById('netSsid')) {
+      document.getElementById('netSsid').value = data.net_ssid;
+      document.getElementById('netDhcp').value = data.net_dhcp ? 'true' : 'false';
+      document.getElementById('netIp').value = data.net_ip;
+    }
       renderDevicesConfig(data.devices);
       devicesLoaded = true;
     }

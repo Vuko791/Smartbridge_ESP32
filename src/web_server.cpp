@@ -88,6 +88,9 @@ static void handleApiAll() {
   doc["sdongle_port"]   = sysConfig.sdonglePort;
   doc["sdongle_id"]     = sysConfig.sdongleID;
   doc["sdongle_active"] = sysConfig.sdongleActive;
+  doc["net_ssid"] = netConfig.ssid;
+  doc["net_dhcp"] = netConfig.useDHCP;
+  doc["net_ip"] = netConfig.ip.toString();
 
   // Przeliczone dane do tabeli na stronie głównej
   JsonObject calc = doc["calculated"].to<JsonObject>();

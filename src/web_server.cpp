@@ -380,12 +380,16 @@ static void handleSaveSettings() {
         sysConfig.sdongleIP     = doc["sdongleIP"].as<String>();
         sysConfig.sdonglePort   = doc["sdonglePort"] | 502;
         sysConfig.sdongleID     = doc["sdongleID"] | 100;
-        sysConfig.sdongleActive = doc["sdongleActive"] | true;
+         if (doc["sdongleActive"].is<bool>()) {
+        sysConfig.sdongleActive = doc["sdongleActive"].as<bool>();
+      }
 
         if (doc["slavePort"].is<int>()) {
           sysConfig.slavePort       = doc["slavePort"] | 502;
           sysConfig.slaveMaxClients = doc["slaveMaxClients"] | 5;
-          sysConfig.slaveActive     = doc["slaveActive"] | true;
+          if (doc["slaveActive"].is<bool>()) {
+          sysConfig.slaveActive = doc["slaveActive"].as<bool>();
+        }
         }
         reconnectSDongle();
       }

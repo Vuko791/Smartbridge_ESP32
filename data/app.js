@@ -44,11 +44,25 @@ async function refreshData() {
         document.getElementById('sdId').value = data.sdongle_id;
         document.getElementById('sdActive').value = data.sdongle_active ? 'true' : 'false';
       }
+      if (data.slave_port !== undefined && document.getElementById('slPort')) {
+        document.getElementById('slPort').value = data.slave_port;
+        document.getElementById('slClients').value = data.slave_clients;
+        document.getElementById('slActive').value = data.slave_active ? 'true' : 'false';
+      }
           if (data.net_ssid && document.getElementById('netSsid')) {
+      document.getElementById('netApMode').value = data.net_ap_mode ? 'true' : 'false';
+      document.getElementById('netMdns').value = data.net_mdns || 'smartbridge';
+      document.getElementById('netPort').value = data.net_port || 80;
       document.getElementById('netSsid').value = data.net_ssid;
       document.getElementById('netDhcp').value = data.net_dhcp ? 'true' : 'false';
       document.getElementById('netIp').value = data.net_ip;
+      document.getElementById('netSn').value = data.net_sn || '255.255.255.0';
+      document.getElementById('netGw').value = data.net_gw || '192.168.1.1';
+      document.getElementById('netDns1').value = data.net_dns1 || '192.168.1.1';
     }
+      if (data.wdt_enabled !== undefined && document.getElementById('wdtEnabled')) {
+        document.getElementById('wdtEnabled').value = data.wdt_enabled ? 'true' : 'false';
+      }
       renderDevicesConfig(data.devices);
       devicesLoaded = true;
     }
@@ -218,6 +232,14 @@ function saveAuth() {
     newUser: document.getElementById('newUser').value,
     newPass: document.getElementById('newPass').value
   });
+}
+
+async function saveWatchdog() {
+  await sendJson({
+    wdtEnabled: document.getElementById('wdtEnabled').value === 'true'
+  });
+  devicesLoaded = false;
+  refreshData();
 }
 
 function saveNetwork() {

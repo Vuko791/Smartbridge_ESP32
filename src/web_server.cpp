@@ -87,10 +87,19 @@ static void handleApiAll() {
   doc["sdongle_ip"]     = sysConfig.sdongleIP;
   doc["sdongle_port"]   = sysConfig.sdonglePort;
   doc["sdongle_id"]     = sysConfig.sdongleID;
-  doc["sdongle_active"] = sysConfig.sdongleActive;
+  doc["slave_port"]     = sysConfig.slavePort;
+  doc["slave_clients"]  = sysConfig.slaveMaxClients;
+  doc["slave_active"]   = sysConfig.slaveActive;
+  doc["net_ap_mode"]    = netConfig.apMode;
+  doc["net_mdns"]       = netConfig.mdnsName;
+  doc["net_port"]       = netConfig.webPort;
   doc["net_ssid"] = netConfig.ssid;
   doc["net_dhcp"] = netConfig.useDHCP;
   doc["net_ip"] = netConfig.ip.toString();
+  doc["net_sn"]         = netConfig.subnet.toString();
+  doc["net_gw"]         = netConfig.gateway.toString();
+  doc["net_dns1"]       = netConfig.dns1.toString();
+  doc["wdt_enabled"]    = wdtConfig.enabled;
 
   // Przeliczone dane do tabeli na stronie głównej
   JsonObject calc = doc["calculated"].to<JsonObject>();
@@ -240,6 +249,7 @@ static void handleApiStatus() {
   doc["sdongle_port"]      = sysConfig.sdonglePort;
   doc["sdongle_active"]    = sysConfig.sdongleActive ? "ON" : "OFF";
   doc["sdongle_connected"] = isSDongleConnected() ? "Connected" : "Disconnected";
+  doc["wdt_enabled"]       = wdtConfig.enabled ? "ON" : "OFF";
 
   String out;
   serializeJsonPretty(doc, out);

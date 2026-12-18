@@ -4,6 +4,7 @@
 #include <vector>
 #include "calculations.h"
 #include "ds18b20.h"
+#include "config.h"
 
 #define MAX_MODBUS_CLIENTS 5
 
@@ -130,11 +131,13 @@ static void processClientRequest(WiFiClient &client) {
 }
 
 void handleModbusSlave() {
-  if (modbusServer == nullptr) return;
+  if (!sysConfig.slaveActive || modbusServer == nullptr) return;
+    uint8_t maxCli = (sysConfig.slaveMaxClients > 0 && sysConfig.slaveMaxClients <= MAX_MODBUS_CLIENTS) ? sysConfig.slaveMaxClients : MAX_MODBUS_CLIENTS;
+
 
   WiFiClient newClient = modbusServer->available();
   if (newClient) {
-    for (int i = 0; i < MAX_MODBUS_CLIENTS; i++) {
+    for (int i = 0; i < maxCli; i++) {
       if (!modbusClients[i] || !modbusClients[i].connected()) {
         modbusClients[i] = newClient;
         modbusClients[i].setNoDelay(true);
@@ -144,7 +147,7 @@ void handleModbusSlave() {
     }
   }
 
-  for (int i = 0; i < MAX_MODBUS_CLIENTS; i++) {
+for (int i = 0; i < maxCli; i++) {
     if (modbusClients[i] && modbusClients[i].connected()) {
       if (modbusClients[i].available()) {
         processClientRequest(modbusClients[i]);

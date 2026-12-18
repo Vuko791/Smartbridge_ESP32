@@ -30,7 +30,7 @@ void setup() {
   initOptimizers();
   initDS18B20();
   initModbusMaster();
-  initModbusSlave(502);
+  initModbusSlave(sysConfig.slavePort);
   initCalculations();
   initWebServer();
 }

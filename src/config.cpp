@@ -36,6 +36,8 @@ void loadDefaultConfig() {
   sysConfig.slavePort       = 502;
   sysConfig.slaveMaxClients = 5;
   sysConfig.slaveActive     = true;
+
+  loadDefaultWatchdogConfig();
 }
 
 bool saveConfigToFlash() {

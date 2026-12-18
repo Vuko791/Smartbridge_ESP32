@@ -13,6 +13,7 @@ struct WatchdogConfig {
 
 extern WatchdogConfig wdtConfig;
 
+void loadDefaultWatchdogConfig();
 void initWatchdog();
 void handleWatchdog();
 void triggerRestart(const String &reason);

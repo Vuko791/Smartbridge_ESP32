@@ -5,7 +5,7 @@
 #include <LittleFS.h>
 #include <vector>
 
-#define WDT_TIMEOUT_SEC 65
+#define WDT_TIMEOUT_SEC 90
 #define RESTART_LOG_FILE "/restarts.txt"
 
 WatchdogConfig wdtConfig;
@@ -16,7 +16,7 @@ static bool sdongleReconnectTried = false;
 void loadDefaultWatchdogConfig() {
   wdtConfig.enabled = true;
   wdtConfig.emailEnabled = false;
-  wdtConfig.smtpServer = "://gmail.com";
+  wdtConfig.smtpServer     = "https://gmail.com";
   wdtConfig.smtpPort = 465;
   wdtConfig.emailUser = "";
   wdtConfig.emailPass = "";
@@ -43,7 +43,7 @@ static void logBootReason() {
 }
 
 void initWatchdog() {
-  loadDefaultWatchdogConfig();
+  // loadDefaultWatchdogConfig();
   wdtStartTime = millis();
 
   if (!LittleFS.begin(true)) {
@@ -54,7 +54,8 @@ void initWatchdog() {
 
   esp_task_wdt_init(WDT_TIMEOUT_SEC, true);
   esp_task_wdt_add(NULL);
-  Serial.println("[WDT] Watchdog sprzetowy aktywny (45s).");
+  Serial.printf("[WDT] Watchdog sprzetowy aktywny (%ds).\n", WDT_TIMEOUT_SEC);
+  // Serial.println("[WDT] Watchdog sprzetowy aktywny (45s).");
 }
 
 void triggerRestart(const String &reason) {
@@ -79,8 +80,8 @@ void handleWatchdog() {
   uint32_t age = (lastGoodPoll != 0) ? (now - lastGoodPoll) : (now - wdtStartTime);
 
   if (age > 90000 && !sdongleReconnectTried) {
-    Serial.println("[WDT] Brak danych z SDongle przez 60s - ponowne laczenie TCP...");
-    reconnectSDongle();
+    Serial.println("[WDT] Brak danych z SDongle przez 90s - ponowne laczenie TCP...");
+     reconnectSDongle();
     sdongleReconnectTried = true;
   }
 

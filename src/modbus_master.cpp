@@ -5,8 +5,8 @@
 #include "optimizers.h"
 #include "calculations.h"
 
-IPAddress sdongleIP(192, 168, 1, 138);
-const uint16_t sdPort = 502;
+// IPAddress sdongleIP(192, 168, 1, 138);
+// const uint16_t sdPort = 502;
 WiFiClient sdClient;
 
 std::vector<ModbusDevice> modbusDevices;
@@ -247,7 +247,9 @@ bool getCachedRegisters(uint8_t unitID, uint16_t reg, uint16_t* out, uint16_t qt
 bool writeSingleRegisterSUN2000(uint8_t unitID, uint16_t reg, uint16_t value) {
   if (!sdClient.connected()) {
     sdClient.stop();
-    if (!sdClient.connect(sdongleIP, sdPort)) return false;
+    IPAddress targetIP;
+    if (!targetIP.fromString(sysConfig.sdongleIP)) return false;
+    if (!sdClient.connect(targetIP, sysConfig.sdonglePort, 2000)) return false;
     delay(200);
   }
 
@@ -275,7 +277,9 @@ bool writeSingleRegisterSUN2000(uint8_t unitID, uint16_t reg, uint16_t value) {
 bool writeU32RegisterSUN2000(uint8_t unitID, uint16_t reg, uint32_t value) {
   if (!sdClient.connected()) {
     sdClient.stop();
-    if (!sdClient.connect(sdongleIP, sdPort)) return false;
+    IPAddress targetIP;
+    if (!targetIP.fromString(sysConfig.sdongleIP)) return false;
+    if (!sdClient.connect(targetIP, sysConfig.sdonglePort, 2000)) return false;
     delay(200);
   }
 

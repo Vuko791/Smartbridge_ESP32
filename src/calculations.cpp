@@ -78,6 +78,7 @@ bool getVirtualRegisters(uint8_t unitID, uint16_t startReg, uint16_t *outBuf, ui
   // Wirtualne rejestry udostępniamy np. pod ID 200 (od adresu 45000)
   if (unitID != 200) return false;
   if (getOptimizerVirtualRegisters(startReg, outBuf, qty)) return true;
+if (startReg < 45000 || (startReg + qty) > 45010) return false;
 
   for (uint16_t i = 0; i < qty; i++) {
     uint16_t reg = startReg + i;

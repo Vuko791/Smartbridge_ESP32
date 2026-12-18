@@ -78,7 +78,7 @@ void handleWatchdog() {
   uint32_t now = millis();
   uint32_t age = (lastGoodPoll != 0) ? (now - lastGoodPoll) : (now - wdtStartTime);
 
-  if (age > 60000 && !sdongleReconnectTried) {
+  if (age > 90000 && !sdongleReconnectTried) {
     Serial.println("[WDT] Brak danych z SDongle przez 60s - ponowne laczenie TCP...");
     reconnectSDongle();
     sdongleReconnectTried = true;

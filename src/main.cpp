@@ -16,7 +16,7 @@ void setup() {
 
   pinMode(PIN_LED_STATUS, OUTPUT);
   digitalWrite(PIN_LED_STATUS, LOW);
-
+  
   loadDefaultConfig();
   loadConfigFromFlash();
   initNetwork();

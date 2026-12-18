@@ -5,7 +5,7 @@
 #include <LittleFS.h>
 #include <vector>
 
-#define WDT_TIMEOUT_SEC 45
+#define WDT_TIMEOUT_SEC 65
 #define RESTART_LOG_FILE "/restarts.txt"
 
 WatchdogConfig wdtConfig;

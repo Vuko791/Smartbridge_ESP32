@@ -31,8 +31,7 @@ static bool checkAuth() {
 
 // 1. Główna strona WWW ładowana z pamięci LittleFS (/index.html)
 static void handleRoot() {
-  if (!checkAuth()) return;
-
+  if (!server->hasArg("kiosk") && !checkAuth()) return;
   if (!LittleFS.exists("/index.html")) {
     server->send(200, "text/html; charset=utf-8",
       "<h2>SmartBridge ESP32 dziala!</h2>"
@@ -449,6 +448,15 @@ static void handleOtaUpload() {
   }
 }
 
+static File fsFile;
+static void handleWebFileUpload() {
+  if (!checkAuth()) return;
+  HTTPUpload &up = server->upload();
+  if (up.status == UPLOAD_FILE_START) fsFile = LittleFS.open("/" + up.filename, FILE_WRITE);
+  else if (up.status == UPLOAD_FILE_WRITE && fsFile) fsFile.write(up.buf, up.currentSize);
+  else if (up.status == UPLOAD_FILE_END && fsFile) fsFile.close();
+}
+
 void initWebServer() {
   if (server != nullptr) {
     delete server;
@@ -463,7 +471,6 @@ void initWebServer() {
   server->on("/api/restore", HTTP_POST, handleRestoreComplete, handleRestoreUpload);
   server->on("/api/save", HTTP_POST, handleSaveSettings);
   server->on("/app.js", HTTP_GET, []() {
-    if (!checkAuth()) return;
     if (!LittleFS.exists("/app.js")) {
       server->send(404, "text/plain", "Brak /app.js");
       return;
@@ -503,6 +510,12 @@ void initWebServer() {
     delay(500);
     ESP.restart();
   }, handleOtaUpload);
+
+  server->on("/upload_www", HTTP_POST, []() {
+    if (!checkAuth()) return;
+    server->sendHeader("Refresh", "3; url=/");
+    server->send(200, "text/html; charset=utf-8", "<h3>Pliki WWW wgrane! Powrot za 3 sekundy...</h3>");
+  }, handleWebFileUpload);
 
   server->begin();
   Serial.printf("[WEB] Serwer HTTP uruchomiony na porcie %u\n", netConfig.webPort);

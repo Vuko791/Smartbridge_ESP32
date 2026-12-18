@@ -180,6 +180,11 @@
         <button type="submit">Wgraj i przywróć konfigurację</button>
       </form>
 
+      <h3>Aktualizacja plików WWW (bez utraty ustawień, tylko dla programisty opcja do wgrania plików systemu LittleFS)</h3>
+      <form method="POST" action="/upload_www" enctype="multipart/form-data">
+        <input type="file" name="webfile" accept=".html,.js,.css" multiple required>
+        <button type="submit">Wgraj plik WWW</button>
+      </form>
 
       <h3>Restart i ustawienia fabryczne</h3>
       <div class="info-box">Przycisk fizyczny RESET: >3s przywraca tryb AP (smartbridge), >10s przywraca ustawienia fabryczne.</div>
@@ -198,7 +203,7 @@
 
       <h3>Parametry sieci</h3>
       <div class="form-group">
-        <label>Tryb pracy:</label>
+        <label>Tryb pracy: gdy "punkt dostępowy AP" to IP: 192.168.4.1 i hasło 12345678</label>
         <select id="netApMode"><option value="false">Stacja robocza (Station)</option><option value="true">Punkt dostępowy (AP)</option></select>
         <label>Nazwa mDNS (np. smartbridge -> smartbridge.local):</label><input type="text" id="netMdns" value="smartbridge">
         <label>Port WWW:</label><input type="number" id="netPort" value="80">

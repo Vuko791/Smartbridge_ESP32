@@ -8,7 +8,7 @@
 void initNetwork() {
   if (netConfig.apMode) {
     WiFi.mode(WIFI_AP);
-    WiFi.softAP("smartbridge", "smartbridge");
+    WiFi.softAP("smartbridge", "12345678");
     Serial.print("[WIFI] Uruchomiono AP. IP: ");
     Serial.println(WiFi.softAPIP());
     return;
@@ -63,7 +63,9 @@ void initNetwork() {
     Serial.println("[OTA] Gotowy do wgrywania kodu po WiFi.");
   } else {
     digitalWrite(PIN_LED_STATUS, LOW);
-    Serial.println("[WIFI] Nie udalo sie polaczyc! Ponowie probe w tle.");
+    Serial.println("[WIFI] Nie udalo sie polaczyc! Uruchamiam awaryjny punkt AP: smartbridge (192.168.4.1)");
+    WiFi.mode(WIFI_AP_STA);
+    WiFi.softAP("smartbridge", "12345678");
   }
 }
 
@@ -112,4 +114,3 @@ int getWiFiRSSI() {
   }
   return 0;
 }
-

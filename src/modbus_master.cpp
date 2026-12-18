@@ -94,7 +94,10 @@ static void buildRequest(uint8_t* req, uint16_t reg, uint16_t len, uint8_t unitI
 }
 
 static bool readBlock(RegBlock &b, uint8_t unitID) {
-  if (!sysConfig.sdongleActive) return false;
+  if (!sysConfig.sdongleActive) {
+    if (sdClient.connected()) sdClient.stop();
+    return false;
+  }
 
   if (!sdClient.connected()) {
     sdClient.stop();

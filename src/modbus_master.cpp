@@ -121,6 +121,7 @@ static bool readBlock(RegBlock &b, uint8_t unitID) {
     int idx = 0;
 
     while (millis() - t0 < 10500) {
+      esp_task_wdt_reset();
       yield();
       if (!sdClient.connected()) {
         sdClient.stop();

@@ -9,6 +9,7 @@
 #include "optimizers.h"
 #include "ds18b20.h"
 
+uint32_t maxLoopDurationMs = 0;
 
 void setup() {
   Serial.begin(115200);
@@ -37,6 +38,7 @@ void setup() {
 
 
 void loop() {
+  uint32_t loopStart = millis();
   handleResetButton();
   handleNetwork();
   handleWatchdog();
@@ -46,6 +48,11 @@ void loop() {
   handleWebServer();
   handleDS18B20();
   
+  uint32_t loopTime = millis() - loopStart;
+  if (loopTime > maxLoopDurationMs) {
+    maxLoopDurationMs = loopTime;
+  }
+
   static uint32_t lastPrint = 0;
   if (millis() - lastPrint >= 10000) {
     lastPrint = millis();

@@ -5,7 +5,7 @@
 #include <LittleFS.h>
 #include <vector>
 
-#define WDT_TIMEOUT_SEC 90
+#define WDT_TIMEOUT_SEC 120
 #define RESTART_LOG_FILE "/restarts.txt"
 
 WatchdogConfig wdtConfig;
@@ -25,9 +25,12 @@ void loadDefaultWatchdogConfig() {
 
 static void logBootReason() {
   esp_reset_reason_t reason = esp_reset_reason();
-  String reasonText = "Uruchomienie / Zasilanie";
-
-  if (reason == ESP_RST_TASK_WDT || reason == ESP_RST_WDT) {
+  String reasonText = "Uruchomienie / Zasilanie (kod: " + String((int)reason) + ")";
+  if (reason == ESP_RST_BROWNOUT) {
+    reasonText = "Spadek napiecia zasilania (Brownout)";
+  } else if (reason == ESP_RST_INT_WDT) {
+    reasonText = "Watchdog przerwan (Interrupt WDT)";
+  } else if (reason == ESP_RST_TASK_WDT || reason == ESP_RST_WDT) {
     reasonText = "Watchdog sprzetowy (zawieszenie petli)";
   } else if (reason == ESP_RST_PANIC) {
     reasonText = "Blad krytyczny (Panic)";

@@ -35,7 +35,7 @@ void initDS18B20() {
             dsSensors[i].address = addrToString(tempAddr);
             dsSensors[i].name = "Czujnik #" + String(i + 1);
             dsSensors[i].offset = 0.0;
-            dsSensors[i].temp = -127.0;
+            dsSensors[i].temp = 0.0;
             dsSensors[i].lastReadTime = "-";
             dsSensors[i].lastReadMillis = 0;
             dsSensors[i].ok = false;
@@ -60,7 +60,7 @@ void handleDS18B20() {
 
         for (int i = 0; i < dsSensorCount; i++) {
             float t = sensors.getTempCByIndex(i);
-            if (t != DEVICE_DISCONNECTED_C && t > -55.0 && t < 125.0) {
+      if (t != DEVICE_DISCONNECTED_C && t > -55.0 && t < 125.0 && t != 85.0) {
                 dsSensors[i].temp = t + dsSensors[i].offset;
                 dsSensors[i].lastReadTime = getFormattedTime();
                 dsSensors[i].lastReadMillis = millis();

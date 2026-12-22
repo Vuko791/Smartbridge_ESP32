@@ -45,6 +45,7 @@ static int readInvFile(uint8_t unitID, uint8_t fId, uint8_t *dst, size_t maxLen)
   if (len < 17 || rx[7] != 0x41) return -1;
   uint32_t total = ((uint32_t)rx[16] << 8) | rx[15], got = 0;
   for (uint16_t frm = 0; got < total && (len = sendFileReq(unitID, 0x06, fId, frm++, rx)) > 25; ) {
+    esp_task_wdt_reset();
     int n = min((int)(len - 13), (int)(maxLen - got));
     memcpy(&dst[got], &rx[13], n); got += n; if (n < 200) break;
   }

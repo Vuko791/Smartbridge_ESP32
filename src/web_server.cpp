@@ -19,6 +19,7 @@
 static WebServer* server = nullptr;
 static uint32_t bootEpoch = 0;
 static String uploadedConfigData = "";
+extern uint32_t maxLoopDurationMs;
 
 // Autoryzacja HTTP Basic Auth (login i hasło z konfiguracji)
 static bool checkAuth() {
@@ -232,6 +233,10 @@ static void handleApiStatus() {
   doc["wifi_state"]       = (WiFi.status() == WL_CONNECTED) ? "Connected" : "Disconnected";
   doc["wifi_rssi"]        = getWiFiRSSI();
   doc["free_heap"]        = ESP.getFreeHeap();
+  doc["min_free_heap"]    = ESP.getMinFreeHeap();
+  doc["max_alloc_heap"]   = ESP.getMaxAllocHeap();
+  doc["loop_max_ms"]      = maxLoopDurationMs;
+  doc["last_reset_code"]  = (int)esp_reset_reason();
   doc["serial_number"]    = SERIAL_NUMBER;
 
   // Diagnostyka Modbus

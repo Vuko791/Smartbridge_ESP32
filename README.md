@@ -19,12 +19,14 @@ Zaawansowana bramka komunikacyjna (Modbus TCP Master/Slave) oraz lokalny serwer 
 * **Bezprzewodowe aktualizacje (OTA):** Obsługa wgrywania kodu (`firmware.bin`) oraz interfejsu WWW (`littlefs.bin`) po Wi-Fi lub z poziomu przeglądarki.
 * **Watchdog komunikacji i czas NTP:** Automatyczna synchronizacja zegara z serwerami NTP, historia restartów z ostatnich 30 dni oraz sprzętowy przycisk resetu (3 s – tryb AP, 10 s – ustawienia fabryczne).
 * **Tryb pełnoekranowy (Kiosk / INFO):** Dedykowany widok bez paska nawigacji (`/?kiosk=1`) idealny na tablet lub ekran statusowy.
+* **Czujniki temperatury DS18B20:** (obsługa do 8 sztuk na magistrali 1-Wire / GPIO 16, własne nazwy, korekta offsetu w WWW oraz wystawienie pod rejestrami Modbus 51000+).
 ---
 
 ## Sprzęt i środowisko
 
 * **Mikrokontroler:** ESP32 (`esp32dev` / ESP32-D0WD-V3)
 * **Środowisko programistyczne:** PlatformIO (Arduino Framework)
+* **Piny sprzętowe:** GPIO 16 (magistrala 1-Wire dla czujników DS18B20), GPIO 33 (przycisk RESET) oraz GPIO 2 (dioda statusu)
 * **Kluczowe biblioteki:** `ArduinoJson` (v7), `LittleFS`, `WebServer`, `ArduinoOTA`, `ESPmDNS`
 
 ---
@@ -39,6 +41,8 @@ Zaawansowana bramka komunikacyjna (Modbus TCP Master/Slave) oraz lokalny serwer 
 | **Licznik DTSU666-H** | `1` | `37100–37138` | Kopiowane automatycznie z bloków falownika ID 1 |
 | **Magazyn Luna2000** | `1` | `37000–37024`, `37760–37769` | Wymaga włączenia w konfiguracji urządzeń |
 | **Optymalizatory PV** | `200` | `50000, 50010–50509` | 50000 = liczba optymalizatorów; każdy kolejny co 10 rejestrów od 50010 (status, U_in, U_out, I_out, moc, temp, energia) |
+| **Obliczenia zbiorcze ESP32** | `200` | `45000–45009` | średnie napięcie/prąd DC ID1, sumy mocy DC/AC i moc licznika |
+| **Czujniki DS18B20** | `200` | `51000` | 51000-liczba czujników, oraz 51001–51075 co 10 rejestrów: temperatura ×10, status, licznik błędów, wiek odczytu, offset ×10 |
 ---
 
 ## Instalacja i pierwsze uruchomienie
@@ -52,7 +56,7 @@ Zaawansowana bramka komunikacyjna (Modbus TCP Master/Slave) oraz lokalny serwer 
 4. **Logowanie do panelu WWW:**
    * Otwórz w przeglądarce adres IP urządzenia (domyślnie `http://192.168.1.50` lub `http://smartbridge.local`).
    * Domyślne dane logowania: użytkownik `admin`, hasło `admin` (zalecana zmiana w zakładce *Administracja*).
-   * Domyślne IP SDongle to 192.168.1.137 (do zmiany w zakładce Ustawienia Bridge Modbus), a plik src/secrets.h jest ignorowany przez Gita (.gitignore), więc każdy użytkownik tworzy własny przed pierwszym zbudowaniem projektu.
+   * Domyślne IP SDongle to 192.168.1.130 (do zmiany w zakładce Ustawienia Bridge Modbus), a plik src/secrets.h jest ignorowany przez Gita (.gitignore), więc każdy użytkownik tworzy własny przed pierwszym zbudowaniem projektu.
 ---
 
 ## Endpointy API

@@ -116,6 +116,7 @@ static bool readBlock(RegBlock &b, uint8_t unitID) {
   while (sdClient.available()) sdClient.read();
 
   for (int attempt = 0; attempt < 2; attempt++) {
+    sdClient.write(req, 12);
     uint32_t t0 = millis();
     int idx = 0;
 

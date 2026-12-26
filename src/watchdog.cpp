@@ -7,6 +7,7 @@
 
 #define WDT_TIMEOUT_SEC 120
 #define RESTART_LOG_FILE "/restarts.txt"
+extern uint8_t lastLoopStep;
 
 WatchdogConfig wdtConfig;
 
@@ -31,7 +32,7 @@ static void logBootReason() {
   } else if (reason == ESP_RST_INT_WDT) {
     reasonText = "Watchdog przerwan (Interrupt WDT)";
   } else if (reason == ESP_RST_TASK_WDT || reason == ESP_RST_WDT) {
-    reasonText = "Watchdog sprzetowy (zawieszenie petli)";
+    reasonText = "Watchdog sprzetowy (zawieszenie petli, krok: " + String(lastLoopStep) + ")";
   } else if (reason == ESP_RST_PANIC) {
     reasonText = "Blad krytyczny (Panic)";
   } else if (reason == ESP_RST_SW) {

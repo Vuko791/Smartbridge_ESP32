@@ -10,6 +10,7 @@
 #include "ds18b20.h"
 
 uint32_t maxLoopDurationMs = 0;
+RTC_NOINIT_ATTR uint8_t lastLoopStep;
 
 void setup() {
   Serial.begin(115200);
@@ -39,14 +40,15 @@ void setup() {
 
 void loop() {
   uint32_t loopStart = millis();
-  handleResetButton();
-  handleNetwork();
-  handleWatchdog();
-  handleModbusMaster();
-  handleModbusSlave();
-  handleCalculations();
-  handleWebServer();
-  handleDS18B20();
+  lastLoopStep = 1; handleResetButton();
+  lastLoopStep = 2; handleNetwork();
+  lastLoopStep = 3; handleWatchdog();
+  lastLoopStep = 4; handleModbusMaster();
+  lastLoopStep = 5; handleModbusSlave();
+  lastLoopStep = 6; handleCalculations();
+  lastLoopStep = 7; handleWebServer();
+  lastLoopStep = 8; handleDS18B20();
+  lastLoopStep = 0;
   
   uint32_t loopTime = millis() - loopStart;
   if (loopTime > maxLoopDurationMs) {

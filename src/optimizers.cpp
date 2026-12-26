@@ -26,7 +26,11 @@ static int sendFileReq(uint8_t unitID, uint8_t subFunc, uint8_t fileID, uint16_t
   };
   int reqLen = (subFunc == 0x05) ? 11 : 13;
   while (sdClient.available()) sdClient.read();
-  sdClient.write(req, reqLen);
+  sdClient.setTimeout(3);
+  if (sdClient.write(req, reqLen) != (size_t)reqLen) {
+    sdClient.stop();
+    return -1;
+  }
   uint32_t t0 = millis();
   int idx = 0;
     while (millis() - t0 < 5000) {

@@ -106,8 +106,6 @@ static bool readBlock(RegBlock &b, uint8_t unitID) {
         if (!sdClient.connect(targetIP, sysConfig.sdonglePort, 2000)) {
             return false;
         }
-    sdClient.setTimeout(3);
-    sdClient.setNoDelay(true);
     delay(200);
   }
 
@@ -118,10 +116,6 @@ static bool readBlock(RegBlock &b, uint8_t unitID) {
   while (sdClient.available()) sdClient.read();
 
   for (int attempt = 0; attempt < 2; attempt++) {
-    if (sdClient.write(req, 12) != 12) {
-      sdClient.stop();
-      return false;
-    }
     uint32_t t0 = millis();
     int idx = 0;
 

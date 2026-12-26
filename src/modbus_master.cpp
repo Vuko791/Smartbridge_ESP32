@@ -4,6 +4,7 @@
 #include "config.h"
 #include "optimizers.h"
 #include "calculations.h"
+extern uint8_t lastLoopStep;
 
 // IPAddress sdongleIP(192, 168, 1, 138);
 // const uint16_t sdPort = 502;
@@ -103,6 +104,7 @@ static bool readBlock(RegBlock &b, uint8_t unitID) {
     sdClient.stop();
     IPAddress targetIP;
     if (!targetIP.fromString(sysConfig.sdongleIP)) return false;
+        lastLoopStep = 41;
         if (!sdClient.connect(targetIP, sysConfig.sdonglePort, 2000)) {
             return false;
         }
@@ -116,7 +118,9 @@ static bool readBlock(RegBlock &b, uint8_t unitID) {
   while (sdClient.available()) sdClient.read();
 
   for (int attempt = 0; attempt < 2; attempt++) {
+    lastLoopStep = 42;
     sdClient.write(req, 12);
+    lastLoopStep = 43;
     uint32_t t0 = millis();
     int idx = 0;
 
@@ -167,7 +171,7 @@ static bool readBlock(RegBlock &b, uint8_t unitID) {
 
 void handleModbusMaster() {
   if (WiFi.status() != WL_CONNECTED || modbusDevices.empty()) return;
-
+  lastLoopStep = 40;
   uint32_t now = millis();
   if (now < waitUntil) return;
 

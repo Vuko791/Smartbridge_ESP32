@@ -3,6 +3,7 @@
 #include <esp_task_wdt.h>
 
 extern WiFiClient sdClient; // Używamy głównego gniazda TCP z modbus_master.cpp
+extern uint8_t lastLoopStep;
 
 OptimizerData optList[MAX_OPTIMIZERS];
 uint8_t optCountFound = 0;
@@ -26,7 +27,9 @@ static int sendFileReq(uint8_t unitID, uint8_t subFunc, uint8_t fileID, uint16_t
   };
   int reqLen = (subFunc == 0x05) ? 11 : 13;
   while (sdClient.available()) sdClient.read();
+  lastLoopStep = 44;
   sdClient.write(req, reqLen);
+  lastLoopStep = 45;
   uint32_t t0 = millis();
   int idx = 0;
     while (millis() - t0 < 5000) {
@@ -40,6 +43,7 @@ static int sendFileReq(uint8_t unitID, uint8_t subFunc, uint8_t fileID, uint16_t
 }
 
 static int readInvFile(uint8_t unitID, uint8_t fId, uint8_t *dst, size_t maxLen) {
+  lastLoopStep = 46;
   uint8_t rx[260];
   int len = sendFileReq(unitID, 0x05, fId, 0, rx);
   if (len < 17 || rx[7] != 0x41) return -1;

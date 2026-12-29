@@ -1,6 +1,7 @@
 #include "optimizers.h"
 #include <WiFi.h>
 #include <esp_task_wdt.h>
+#include "modbus_slave.h"
 
 extern WiFiClient sdClient; // Używamy głównego gniazda TCP z modbus_master.cpp
 extern uint8_t lastLoopStep;
@@ -35,6 +36,7 @@ static int sendFileReq(uint8_t unitID, uint8_t subFunc, uint8_t fileID, uint16_t
     while (millis() - t0 < 5000) {
         esp_task_wdt_reset();
         yield();
+        handleModbusSlave();
         while (sdClient.available() && idx < 260) buf[idx++] = sdClient.read();
         if (idx >= 9 && idx >= (6 + ((buf[4] << 8) | buf[5]))) return idx;
         delay(2);

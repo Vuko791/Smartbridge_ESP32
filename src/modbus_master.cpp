@@ -3,6 +3,7 @@
 #include <esp_task_wdt.h>
 #include "config.h"
 #include "optimizers.h"
+#include "modbus_slave.h"
 #include "calculations.h"
 extern uint8_t lastLoopStep;
 
@@ -39,6 +40,7 @@ void assignDeviceBlocks(ModbusDevice &dev) {
     dev.blocks.push_back({32090, 26, 1000,  {0}});
 
     if (dev.modbusID == 1) {
+      dev.blocks.push_back({37100, 39, 1000,  {0}});
       dev.blocks.push_back({40000, 2,  1000, {0}});
       dev.blocks.push_back({40126, 2,  1000,  {0}});
       dev.blocks.push_back({47415, 1,  1000,  {0}});
@@ -121,27 +123,36 @@ static bool readBlock(RegBlock &b, uint8_t unitID) {
     lastLoopStep = 42;
     sdClient.write(req, 12);
     lastLoopStep = 43;
+ 
     uint32_t t0 = millis();
     int idx = 0;
-
     while (millis() - t0 < 10500) {
       esp_task_wdt_reset();
-      yield();
-      if (!sdClient.connected()) {
+      handleModbusSlave();
+      int avail = sdClient.available();
+      if (avail > 0) {
+        while (avail-- > 0 && idx < 260) {
+          int bIn = sdClient.read();
+          if (bIn >= 0) resp[idx++] = (uint8_t)bIn;
+        }
+        if (idx >= 9 && idx >= (9 + resp[8])) break;
+      } else {
+        if (!sdClient.connected()) {
+          sdClient.stop();
+          return false;
+        }
+        delay(5);
+      }
+    }
+    if (idx < 9) {
+      if (attempt == 1) {
         sdClient.stop();
         return false;
       }
-
-      while (sdClient.available()) {
-        if (idx < 260) resp[idx++] = sdClient.read();
-      }
-
-      if (idx >= 9) {
-        int expected = 9 + resp[8];
-        if (idx >= expected) break;
-      }
-      delay(1);
+      delay(100);
+      continue;
     }
+
       if (idx >= 9 && resp[7] == 0x83) {
       Serial.printf("[MODBUS] Blad wyjatku Modbus (ID:%u Reg:%u Kod:0x%02X)\n", unitID, b.start, resp[8]);
       return false;
@@ -216,11 +227,8 @@ void handleModbusMaster() {
     waitUntil = millis() + interval;
   currentBlockIdx++;
   if (currentBlockIdx >= dev.blocks.size()) {
-    if (dev.errorCount == 0) {
-      dev.lastReadTime = millis();
-    } else {
-      dev.errorCount = 0;
-    }
+    dev.lastReadTime = millis();
+    dev.errorCount = 0;
     currentBlockIdx = 0;
     currentDevIdx = (currentDevIdx + 1) % modbusDevices.size();
   }
